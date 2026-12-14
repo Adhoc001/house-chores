@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// Paste this into: Firebase console → Firestore Database → Rules → Publish
+// Replace the two emails with YOUR Google account emails (lowercase).
+// Only these two accounts can read or change anything. Everyone else is blocked.
+//
+// Tip: you don't need to commit your real emails to GitHub — edit them
+// directly in the Firebase console and keep the placeholders here.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isHousehold() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'your.email@gmail.com',
+          'wife.email@gmail.com'
+        ];
+    }
+
+    // households/home and everything under it (households/home/days/...)
+    match /households/{path=**} {
+      allow read, write: if isHousehold();
+    }
+  }
+}
