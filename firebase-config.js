@@ -10,10 +10,11 @@
    While apiKey still says "PASTE_…", the site runs in demo mode (this device only).
    ========================================================= */
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "your-project-id.firebaseapp.com",
-  projectId: "your-project-id",
-  storageBucket: "your-project-id.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000",
+  apiKey: "AIzaSyDi0-bZ0PVayYf-EjKpxooOCfRVTn_2taM",
+  authDomain: "house-chores-6b427.firebaseapp.com",
+  projectId: "house-chores-6b427",
+  storageBucket: "house-chores-6b427.firebasestorage.app",
+  messagingSenderId: "162716704697",
+  appId: "1:162716704697:web:2f94ad255e7bb0d9b1a068",
+  measurementId: "G-53GZR4P71D",
 };
