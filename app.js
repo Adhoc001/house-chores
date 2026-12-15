@@ -96,14 +96,18 @@ function ago(ms) {
 }
 function renderPresence() {
   const el = document.getElementById("partnerSeen");
+  if (Backend.mode !== "cloud") { el.className = "partner-seen hidden"; return; }
+  // person 1 (first to sign in) is the husband, person 2 is the wife
   const other = 1 - me, p = presence[other];
-  if (Backend.mode !== "cloud" || !p) { el.className = "partner-seen hidden"; return; }
+  const who = other === 1 ? "Your wife" : "Your husband";
   // online = their site is open and sent a heartbeat in the last ~2 minutes
-  const online = p.active && Date.now() - p.at < 150000;
-  const name = esc(people[other] || "Partner");
+  const online = !!p && p.active && Date.now() - p.at < 150000;
   el.className = `partner-seen p${other} ${online ? "online" : ""}`;
-  el.innerHTML = online ? `<b>${name}</b> is online now` : `<b>${name}</b> last seen ${ago(p.at)}`;
-  el.title = "Last opened " + new Date(p.at).toLocaleString();
+  el.innerHTML = `<i class="light"></i><span>${
+    !p ? `${who} hasn't opened the app yet`
+    : online ? `${who} is online`
+    : `${who} was online ${ago(p.at)}`}</span>`;
+  el.title = p ? `${people[other] || who} last opened the app ${new Date(p.at).toLocaleString()}` : "";
 }
 setInterval(renderPresence, 10000);
 
