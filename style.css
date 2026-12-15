@@ -45,12 +45,24 @@
 :root[data-theme="dark"] #view-stats { --ink-2: #b7bccb; --ink-muted: #8f97a9; --hair: #2c3447; }
 body { transition: background-color .2s, color .2s; }
 
-.theme-btn {
-  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line);
-  background: var(--field); cursor: pointer; font-size: 1.05rem; line-height: 1;
-  display: grid; place-items: center; flex-shrink: 0; padding: 0;
+.theme-switch {
+  position: relative; flex-shrink: 0; width: 62px; height: 32px; padding: 0;
+  border: 1px solid var(--line); border-radius: 999px; background: #e9edf6; cursor: pointer;
+  -webkit-appearance: none; appearance: none; transition: background-color .25s, border-color .25s;
 }
-.theme-btn:hover { background: var(--hover); }
+.theme-switch .ts-sun, .theme-switch .ts-moon {
+  position: absolute; top: 50%; transform: translateY(-50%); font-size: .85rem; line-height: 1; pointer-events: none;
+}
+.theme-switch .ts-sun { left: 8px; }
+.theme-switch .ts-moon { right: 8px; }
+.theme-switch .ts-knob {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: transform .25s ease;
+}
+.theme-switch:hover { border-color: var(--accent); }
+.theme-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-theme="dark"] .theme-switch { background: #2a3350; border-color: #3a4566; }
+:root[data-theme="dark"] .theme-switch .ts-knob { transform: translateX(30px); background: #0f131b; box-shadow: 0 0 0 1px #4a5680; }
 
 * { box-sizing: border-box; }
 

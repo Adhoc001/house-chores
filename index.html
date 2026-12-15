@@ -9,7 +9,7 @@
     // apply the saved theme before the page draws (light unless dark was chosen)
     if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
   </script>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -18,7 +18,7 @@
       <div id="partnerSeen" class="partner-seen hidden"></div>
     </div>
     <div class="who">
-      <button id="themeBtn" class="theme-btn" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
+      <button id="themeBtn" class="theme-switch" role="switch" aria-checked="false" aria-label="Dark mode" title="Switch to dark mode"><span class="ts-sun">☀️</span><span class="ts-moon">🌙</span><span class="ts-knob"></span></button>
       <span class="who-label">Checking as</span>
       <div class="who-toggle" id="whoToggle"></div>
     </div>
@@ -204,9 +204,9 @@
     <button data-view="chores"><span>⚙️</span>Chores</button>
   </nav>
 
-  <script src="charts.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="backend.js"></script>
-  <script src="app.js"></script>
+  <script src="charts.js?v=5"></script>
+  <script src="firebase-config.js?v=5"></script>
+  <script src="backend.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

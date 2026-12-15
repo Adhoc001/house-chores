@@ -603,8 +603,8 @@ function applyTheme(theme) {
   if (dark) document.documentElement.dataset.theme = "dark";
   else delete document.documentElement.dataset.theme;
   const b = document.getElementById("themeBtn");
-  b.textContent = dark ? "☀️" : "🌙";
-  b.title = b.ariaLabel = dark ? "Switch to light mode" : "Switch to dark mode";
+  b.setAttribute("aria-checked", String(dark));
+  b.title = dark ? "Switch to light mode" : "Switch to dark mode";
   document.querySelector('meta[name="theme-color"]').content = dark ? "#1a2030" : "#4f7cff";
 }
 applyTheme(localStorage.getItem("chores:theme") === "dark" ? "dark" : "light");
