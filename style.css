@@ -506,3 +506,69 @@ button.ghost { background: transparent; color: var(--muted); border: 1px solid v
 }
 @keyframes pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .partner-seen.online .light::after { animation: none; } }
+
+/* =========================================================
+   Others & Projects
+   ========================================================= */
+.grid-title { grid-column: 1 / -1; margin: 10px 0 0; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.extra-card { border-bottom-color: var(--accent); }
+.extra-card.late { border-bottom-color: var(--none); }
+.late-text { color: var(--none); }
+
+.extra-panel { max-width: 860px; margin: 0 auto; }
+.panel-hint { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
+.date-field { display: flex; flex-direction: column; gap: 3px; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.add-form textarea, .project textarea, .project input, .project select, .extend-box input {
+  font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--field); color: var(--text);
+}
+.add-form #taskName, .add-form #projName { flex: 1 1 220px; min-width: 0; }
+.project-form textarea { flex: 1 1 100%; resize: vertical; }
+.add-form .primary { align-self: flex-end; }
+
+.task-list, .project-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.task {
+  background: var(--card); border-radius: 14px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 12px;
+  border-left: 5px solid transparent;
+}
+.task.late { border-left-color: var(--none); }
+.task .box {
+  width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--line); background: transparent;
+  flex-shrink: 0; cursor: pointer; color: #fff; font-size: 1rem; display: grid; place-items: center; padding: 0;
+}
+.task .box:hover { border-color: var(--full); }
+.task .info { flex: 1; min-width: 0; }
+.task .name { font-weight: 600; overflow-wrap: anywhere; }
+.task .meta { font-size: .8rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+.due.soon { color: #c98a00; font-weight: 600; }
+.due.late { color: var(--none); font-weight: 700; }
+.ext { font-style: italic; }
+.task.done .name { text-decoration: line-through; color: var(--muted); }
+.task.done.p0 { border-left-color: var(--p0); } .task.done.p0 .box { background: var(--p0); border-color: var(--p0); }
+.task.done.p1 { border-left-color: var(--p1); } .task.done.p1 .box { background: var(--p1); border-color: var(--p1); }
+.task-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.task-btns button, .extend-box button, .proj-btns button:not(.primary), .manage-item button.plain {
+  border: 1px solid var(--line); background: var(--field); color: var(--text); border-radius: 8px;
+  padding: 6px 10px; font-size: .8rem; font-weight: 600; cursor: pointer;
+}
+.task-btns .del, .proj-btns .del { color: var(--none); }
+.manage-item button.plain { color: var(--accent); }
+.manage-item button.save { background: var(--accent); color: #fff; }
+.manage-item.editing input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 1rem; background: var(--field); color: var(--text); }
+.manage-item .room-name-input { flex: 1; min-width: 0; }
+.extend-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: .8rem; color: var(--muted); }
+.extend-box input { font-size: .85rem; padding: 5px 8px; }
+
+.project { background: var(--card); border-radius: 14px; padding: 14px 16px; border-left: 5px solid var(--st, var(--line)); display: grid; gap: 8px; }
+.proj-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.proj-name { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+.status-pill { background: var(--st); color: #fff; font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.proj-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--muted); }
+.proj-notes { margin: 0; font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 8px 10px; border-radius: 8px; }
+.proj-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.proj-btns select { font-size: .85rem; padding: 6px 8px; }
+.project.editing input[data-f="name"] { font-weight: 600; }
+.proj-dates { display: flex; flex-wrap: wrap; gap: 10px; }
+.proj-dates label { display: flex; flex-direction: column; gap: 3px; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.project textarea { resize: vertical; }
+@media (min-width: 900px) { .project-list { grid-template-columns: repeat(2, 1fr); } }

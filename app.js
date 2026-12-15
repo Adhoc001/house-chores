@@ -20,10 +20,13 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // chores: [{ id, room, name, icon, freq: "daily"|"weekly", day: 0-6, created: "YYYY-MM-DD" }]
 // log:    { "YYYY-MM-DD": { choreId: { by: 0|1, at: timestamp } } }
 // people: ["Me", "Wife"]
+// tasks:    "Others" to-dos [{ id, name, created, by, deadline|null, firstDeadline|null, extended, done:{by,at}|null }]
+// projects: [{ id, name, started:"YYYY-MM-DD", status, doneOn|null, notes, created, by }]
 let rooms = [], chores = [], log = {}, people = ["Me", "Wife"];
+let tasks = [], projects = [];
 let me = 0;                             // which person is using this device (0 or 1)
 let viewDate = today();                 // day shown on the checklist
-let openRoom = null;                    // room being viewed (null = room grid)
+let openRoom = null;                    // room being viewed (null = room grid; "@others" / "@projects" = those boxes)
 let calMonth = new Date(today().getFullYear(), today().getMonth(), 1);
 const Backend = cloudConfigured() ? CloudBackend : LocalBackend;
 
@@ -122,6 +125,20 @@ function renderToday() {
   document.getElementById("nextDay").disabled = isToday;
   document.getElementById("backToday").classList.toggle("hidden", isToday);
 
+  const extra = openRoom === "@others" || openRoom === "@projects" ? openRoom : null;
+  document.querySelector("#view-today .day-nav").classList.toggle("hidden", !!extra);
+  document.querySelector("#view-today .progress-card").classList.toggle("hidden", !!extra);
+  document.getElementById("extraPanel").classList.toggle("hidden", !extra);
+  if (extra) {
+    document.getElementById("roomHeader").classList.remove("hidden");
+    document.getElementById("roomGrid").classList.add("hidden");
+    document.getElementById("choreList").classList.add("hidden");
+    document.getElementById("backToday").classList.add("hidden");
+    document.getElementById("roomTitle").textContent = extra === "@others" ? "📌 Others" : "🛠️ Projects";
+    keepTyping(document.getElementById("extraPanel"), extra === "@others" ? renderOthers : renderProjects);
+    return;
+  }
+
   const entries = log[keyOf(viewDate)] || {};
   const room = openRoom && rooms.find((r) => r.id === openRoom);
   const due = dueOn(viewDate).filter((c) => !room || c.room === room.id);
@@ -158,6 +175,233 @@ function renderRoomGrid(entries) {
       <span class="r-bar"><div style="width:${pct}%"></div></span>
     </button>`;
   }).join("") || `<p class="empty">No rooms yet — add some in the Chores tab.</p>`;
+  document.getElementById("roomGrid").insertAdjacentHTML("beforeend", extraCards());
+}
+
+/* ---------- Others & Projects (not scheduled, so kept out of the completion rate) ---------- */
+const STATUS = {
+  planned: { label: "Planned", color: "#8f97a9" },
+  progress: { label: "In progress", color: "#1a9e9e" },
+  hold: { label: "On hold", color: "#f08c2e" },
+  done: { label: "Done", color: "#2fb36b" },
+};
+const TASK_COLORS = { done: "#2fb36b", open: "#8f97a9", overdue: "#ff6b6b" };
+const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
+const fmtKey = (k) => fromKey(k).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const isOverdue = (t) => !t.done && t.deadline && t.deadline < keyOf(today());
+const openTasks = () => tasks.filter((t) => !t.done).sort((a, b) =>
+  (a.deadline ? 0 : 1) - (b.deadline ? 0 : 1) || (a.deadline || "").localeCompare(b.deadline || "") || a.created - b.created);
+const doneTasks = () => tasks.filter((t) => t.done).sort((a, b) => b.done.at - a.done.at);
+const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let extendOpen = null, editProject = null;   // which item is showing its inline editor
+
+function extraCards() {
+  const open = tasks.filter((t) => !t.done), late = open.filter(isOverdue).length;
+  const active = projects.filter((p) => p.status === "progress").length;
+  const notDone = projects.filter((p) => p.status !== "done").length;
+  return `<h3 class="grid-title">To-dos &amp; projects</h3>
+    <button class="room-card extra-card ${late ? "late" : ""}" data-room="@others">
+      <span class="r-icon">📌</span>
+      <span class="r-name">Others</span>
+      <span class="r-count">${open.length ? plural(open.length, "thing") + " to do" : "Nothing to do ✓"}${late ? ` · <b class="late-text">${late} overdue</b>` : ""}</span>
+    </button>
+    <button class="room-card extra-card" data-room="@projects">
+      <span class="r-icon">🛠️</span>
+      <span class="r-name">Projects</span>
+      <span class="r-count">${!projects.length ? "No projects yet" : active ? `${active} in progress` : `${notDone} not done`}${projects.length ? ` · ${projects.length} total` : ""}</span>
+    </button>`;
+}
+
+// redraw a panel without losing what someone is in the middle of typing (data can arrive any time)
+function keepTyping(panel, draw) {
+  const keyOf_ = (el) => el.id || (el.dataset.f && el.closest("[data-project]") ? el.closest("[data-project]").dataset.project + ":" + el.dataset.f : null);
+  const saved = {};
+  panel.querySelectorAll("input, textarea, select").forEach((el) => { const k = keyOf_(el); if (k) saved[k] = el.value; });
+  const active = document.activeElement && panel.contains(document.activeElement) ? keyOf_(document.activeElement) : null;
+  const sel = active && "selectionStart" in document.activeElement ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+  draw();
+  panel.querySelectorAll("input, textarea, select").forEach((el) => { const k = keyOf_(el); if (k && k in saved) el.value = saved[k]; });
+  if (active) {
+    const el = [...panel.querySelectorAll("input, textarea, select")].find((x) => keyOf_(x) === active);
+    if (el) { el.focus(); if (sel) try { el.setSelectionRange(...sel); } catch {} }
+  }
+}
+
+function deadlineText(t) {
+  if (!t.deadline) return `<span class="due none">No deadline</span>`;
+  const n = daysBetween(keyOf(today()), t.deadline);
+  const when = n === 0 ? "today" : n === 1 ? "tomorrow" : n > 1 ? `in ${n} days` : `${plural(-n, "day")} overdue`;
+  const cls = n < 0 ? "late" : n <= 1 ? "soon" : "";
+  return `<span class="due ${cls}">Due ${fmtKey(t.deadline)} · ${when}</span>`;
+}
+
+function renderOthers() {
+  const open = openTasks(), done = doneTasks();
+  const row = (t) => {
+    const ext = t.extended ? ` · <span class="ext">extended ${t.extended}×${t.firstDeadline ? " (was " + fmtKey(t.firstDeadline) + ")" : ""}</span>` : "";
+    const editor = extendOpen === t.id ? `
+      <div class="extend-box">
+        <span>Move deadline:</span>
+        <button data-ext="1">+1 day</button><button data-ext="3">+3 days</button><button data-ext="7">+1 week</button>
+        <input type="date" data-extdate value="${t.deadline || ""}" min="${keyOf(today())}" aria-label="Pick a new deadline" />
+        ${t.deadline ? `<button data-ext="none">No deadline</button>` : ""}
+      </div>` : "";
+    return `<li class="task ${isOverdue(t) ? "late" : ""}" data-task="${t.id}">
+      <button class="box" data-act="done" aria-label="Mark done"></button>
+      <div class="info">
+        <div class="name">${esc(t.name)}</div>
+        <div class="meta">${deadlineText(t)}${ext} · added by ${esc(people[t.by] || "")}</div>
+        ${editor}
+      </div>
+      <div class="task-btns">
+        <button data-act="extend">${t.deadline ? "Extend" : "Set deadline"}</button>
+        <button data-act="del" class="del" aria-label="Delete">✕</button>
+      </div>
+    </li>`;
+  };
+  const doneRow = (t) => `<li class="task done p${t.done.by}" data-task="${t.id}">
+      <button class="box" data-act="undo" aria-label="Mark not done">✓</button>
+      <div class="info">
+        <div class="name">${esc(t.name)}</div>
+        <div class="meta">✓ ${esc(people[t.done.by] || "")} · ${new Date(t.done.at).toLocaleDateString([], { month: "short", day: "numeric" })} at ${fmtTime(t.done.at)}${
+          t.deadline ? (keyOf(new Date(t.done.at)) <= t.deadline ? " · on time" : " · late") : ""}</div>
+      </div>
+      <div class="task-btns"><button data-act="del" class="del" aria-label="Delete">✕</button></div>
+    </li>`;
+
+  document.getElementById("extraPanel").innerHTML = `
+    <p class="panel-hint">Things to do soon with no fixed schedule. Add a deadline if you like, and extend it if you need more time.</p>
+    <form id="taskForm" class="add-form">
+      <input id="taskName" placeholder="What needs doing?" required />
+      <label class="date-field"><span>Deadline (optional)</span><input id="taskDeadline" type="date" min="${keyOf(today())}" /></label>
+      <button type="submit" class="primary">Add</button>
+    </form>
+    <h2 class="section-title">To do · ${open.length}</h2>
+    <ul class="task-list">${open.map(row).join("") || `<li class="empty">Nothing to do 🎉</li>`}</ul>
+    <h2 class="section-title">Done · ${done.length}</h2>
+    <ul class="task-list">${done.map(doneRow).join("") || `<li class="empty">Nothing done yet</li>`}</ul>`;
+}
+
+function projectDuration(p) {
+  if (!p.started) return "";
+  const end = p.status === "done" && p.doneOn ? p.doneOn : keyOf(today());
+  const n = Math.max(0, daysBetween(p.started, end));
+  return p.status === "done" ? `took ${plural(n, "day")}` : n ? `${plural(n, "day")} so far` : "started today";
+}
+
+function renderProjects() {
+  const order = { progress: 0, hold: 1, planned: 2, done: 3 };
+  const list = [...projects].sort((a, b) => order[a.status] - order[b.status] || (b.started || "").localeCompare(a.started || ""));
+  const statusSel = (p) => `<select data-status aria-label="Status">${Object.entries(STATUS)
+    .map(([k, v]) => `<option value="${k}" ${p.status === k ? "selected" : ""}>${v.label}</option>`).join("")}</select>`;
+  const card = (p) => {
+    const st = STATUS[p.status] || STATUS.planned;
+    if (editProject === p.id) return `<li class="project editing" data-project="${p.id}">
+      <input data-f="name" value="${esc(p.name)}" aria-label="Project name" />
+      <div class="proj-dates">
+        <label><span>Started</span><input type="date" data-f="started" value="${p.started || ""}" /></label>
+        ${p.status === "done" ? `<label><span>Done</span><input type="date" data-f="doneOn" value="${p.doneOn || ""}" /></label>` : ""}
+      </div>
+      <textarea data-f="notes" rows="3" placeholder="Notes">${esc(p.notes || "")}</textarea>
+      <div class="proj-btns"><button class="primary" data-act="save">Save</button><button data-act="cancel">Cancel</button></div>
+    </li>`;
+    return `<li class="project" data-project="${p.id}" style="--st:${st.color}">
+      <div class="proj-top">
+        <div class="proj-name">${esc(p.name)}</div>
+        <span class="status-pill">${st.label}</span>
+      </div>
+      <div class="proj-meta">
+        <span>🟢 Started ${p.started ? fmtKey(p.started) : "—"}</span>
+        ${p.status === "done" ? `<span>🏁 Done ${p.doneOn ? fmtKey(p.doneOn) : "—"}</span>` : ""}
+        <span>⏱️ ${projectDuration(p)}</span>
+      </div>
+      ${p.notes ? `<p class="proj-notes">${esc(p.notes)}</p>` : ""}
+      <div class="proj-btns">${statusSel(p)}<button data-act="edit">Edit</button><button data-act="del" class="del">Delete</button></div>
+    </li>`;
+  };
+  document.getElementById("extraPanel").innerHTML = `
+    <p class="panel-hint">House projects: when they started, where they're at, and when they were finished.</p>
+    <form id="projectForm" class="add-form project-form">
+      <input id="projName" placeholder="Project name, e.g. Paint Qillian Room" required />
+      <label class="date-field"><span>Started</span><input id="projStart" type="date" value="${keyOf(today())}" /></label>
+      <label class="date-field"><span>Status</span><select id="projStatus">${Object.entries(STATUS)
+        .map(([k, v]) => `<option value="${k}" ${k === "progress" ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>
+      <textarea id="projNotes" rows="2" placeholder="Notes (optional)"></textarea>
+      <button type="submit" class="primary">Add project</button>
+    </form>
+    <ul class="project-list">${list.map(card).join("") || `<li class="empty">No projects yet</li>`}</ul>`;
+}
+
+function bindExtraPanel() {
+  const panel = document.getElementById("extraPanel");
+  const findTask = (el) => tasks.find((t) => t.id === el.closest("[data-task]")?.dataset.task);
+  const findProj = (el) => projects.find((p) => p.id === el.closest("[data-project]")?.dataset.project);
+  const saveT = (t) => { renderToday(); Backend.saveTask(t); };
+  const saveP = (p) => { renderToday(); Backend.saveProject(p); };
+  const setDeadline = (t, k) => {
+    if ((k || null) === (t.deadline || null)) { extendOpen = null; renderToday(); return; }
+    if (t.deadline && k) { t.firstDeadline ??= t.deadline; t.extended = (t.extended || 0) + 1; }
+    t.deadline = k || null; extendOpen = null; saveT(t);
+  };
+
+  panel.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (e.target.id === "taskForm") {
+      const name = document.getElementById("taskName").value.trim(); if (!name) return;
+      const t = { id: newId("t"), name, created: Date.now(), by: me, deadline: document.getElementById("taskDeadline").value || null,
+        firstDeadline: null, extended: 0, done: null };
+      e.target.reset(); tasks.push(t); saveT(t);
+      document.getElementById("taskName").focus();
+    } else if (e.target.id === "projectForm") {
+      const name = document.getElementById("projName").value.trim(); if (!name) return;
+      const status = document.getElementById("projStatus").value;
+      const p = { id: newId("p"), name, started: document.getElementById("projStart").value || keyOf(today()), status,
+        doneOn: status === "done" ? keyOf(today()) : null, notes: document.getElementById("projNotes").value.trim(), created: Date.now(), by: me };
+      e.target.reset(); projects.push(p); saveP(p);
+    }
+  });
+
+  panel.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act], button[data-ext]"); if (!b) return;
+    const t = findTask(b), p = findProj(b);
+    if (t) {
+      const act = b.dataset.act;
+      if (b.dataset.ext) {
+        if (b.dataset.ext === "none") return setDeadline(t, null);
+        const base = t.deadline && t.deadline > keyOf(today()) ? fromKey(t.deadline) : today();
+        return setDeadline(t, keyOf(addDays(base, Number(b.dataset.ext))));
+      }
+      if (act === "done") { t.done = { by: me, at: Date.now() }; extendOpen = null; saveT(t); }
+      else if (act === "undo") { t.done = null; saveT(t); }
+      else if (act === "extend") { extendOpen = extendOpen === t.id ? null : t.id; renderToday(); }
+      else if (act === "del" && confirm(`Delete "${t.name}"?`)) {
+        tasks = tasks.filter((x) => x !== t); renderToday(); Backend.deleteTask(t.id);
+      }
+    } else if (p) {
+      const act = b.dataset.act, li = b.closest("[data-project]");
+      if (act === "edit") { editProject = p.id; renderToday(); }
+      else if (act === "cancel") { editProject = null; renderToday(); }
+      else if (act === "save") {
+        const f = (k) => li.querySelector(`[data-f="${k}"]`)?.value;
+        p.name = f("name").trim() || p.name; p.started = f("started") || p.started; p.notes = f("notes").trim();
+        if (p.status === "done") p.doneOn = f("doneOn") || p.doneOn;
+        editProject = null; saveP(p);
+      } else if (act === "del" && confirm(`Delete project "${p.name}"?`)) {
+        projects = projects.filter((x) => x !== p); renderToday(); Backend.deleteProject(p.id);
+      }
+    }
+  });
+
+  panel.addEventListener("change", (e) => {
+    if (e.target.matches("[data-extdate]")) { const t = findTask(e.target); if (t && e.target.value) setDeadline(t, e.target.value); }
+    if (e.target.matches("[data-status]")) {
+      const p = findProj(e.target); if (!p) return;
+      p.status = e.target.value;
+      p.doneOn = p.status === "done" ? (p.doneOn || keyOf(today())) : null;   // done date fills in automatically
+      saveP(p);
+    }
+  });
 }
 
 function renderChoreList(due, entries) {
@@ -354,6 +598,17 @@ function renderStats() {
     people.map((p, i) => ({ name: p, value: tot.by[i], color: VIZ.person[i] })),
     { format: (v) => v.toLocaleString(), centerLabel: "chores done" });
 
+  // 2b. Others & Projects — their own donuts, never part of the completion rate
+  const open = tasks.filter((t) => !t.done);
+  Charts.donut(document.getElementById("othersChart"), [
+    { name: "Done", value: tasks.length - open.length, color: TASK_COLORS.done },
+    { name: "To do", value: open.filter((t) => !isOverdue(t)).length, color: TASK_COLORS.open },
+    { name: "Overdue", value: open.filter(isOverdue).length, color: TASK_COLORS.overdue },
+  ], { format: (v) => v.toLocaleString(), centerLabel: "to-dos", empty: "No to-dos yet. Add some in the Others box." });
+  Charts.donut(document.getElementById("projectsChart"),
+    Object.entries(STATUS).map(([k, v]) => ({ name: v.label, value: projects.filter((p) => p.status === k).length, color: v.color })),
+    { format: (v) => v.toLocaleString(), centerLabel: "projects", empty: "No projects yet. Add some in the Projects box." });
+
   // 3. Completion by room (or by chore when one room is selected)
   const roomCard = document.getElementById("roomChart").closest(".viz-card");
   roomCard.querySelector("h3").textContent = roomSel ? `Completion by chore · ${roomSel.name}` : "Completion by room";
@@ -400,6 +655,7 @@ function drawOrTable(id, draw, columns, rows) {
 }
 
 /* ---------- Render: manage chores & rooms ---------- */
+let editRoom = null;                    // room being renamed in the Chores tab
 function renderManage() {
   const roomSel = document.getElementById("newRoom");
   const keep = roomSel.value || openRoom;
@@ -420,11 +676,18 @@ function renderManage() {
     </li>`).join("");
   }).join("") || `<li class="empty">No chores yet</li>`;
 
-  document.getElementById("roomManageList").innerHTML = rooms.map((r) => `
+  document.getElementById("roomManageList").innerHTML = rooms.map((r) => editRoom === r.id ? `
+    <li class="manage-item editing" data-room-edit="${r.id}">
+      <input class="icon-input" data-f="icon" maxlength="2" value="${esc(r.icon || "")}" aria-label="Room emoji" />
+      <input class="room-name-input" data-f="name" value="${esc(r.name)}" aria-label="Room name" />
+      <button data-saveroom="${r.id}" class="save">Save</button>
+      <button data-cancelroom="1" class="plain">Cancel</button>
+    </li>` : `
     <li class="manage-item">
       <span>${esc(r.icon || "🏠")}</span>
       <span class="name">${esc(r.name)}</span>
       <span class="tag">${chores.filter((c) => c.room === r.id).length} chores</span>
+      <button data-editroom="${r.id}" class="plain">Edit</button>
       <button data-delroom="${r.id}">Delete</button>
     </li>`).join("");
 
@@ -525,7 +788,16 @@ function bind() {
     Backend.saveConfig(); e.target.reset(); renderManage();
   });
   document.getElementById("roomManageList").addEventListener("click", (e) => {
-    const id = e.target.dataset.delroom; if (!id) return;
+    const d = e.target.dataset;
+    if (d.editroom) { editRoom = d.editroom; renderManage(); document.querySelector('[data-room-edit] [data-f="name"]')?.focus(); return; }
+    if (d.cancelroom) { editRoom = null; renderManage(); return; }
+    if (d.saveroom) {
+      const li = e.target.closest("[data-room-edit]"), r = rooms.find((x) => x.id === d.saveroom);
+      const name = li.querySelector('[data-f="name"]').value.trim(), icon = li.querySelector('[data-f="icon"]').value.trim();
+      if (r && name) { r.name = name; r.icon = icon || "🏠"; Backend.saveConfig(); }
+      editRoom = null; renderManage(); return;
+    }
+    const id = d.delroom; if (!id) return;
     if (chores.some((c) => c.room === id)) { alert(`Delete the chores in "${roomName(id)}" first.`); return; }
     if (!confirm(`Delete room "${roomName(id)}"?`)) return;
     rooms = rooms.filter((r) => r.id !== id); Backend.saveConfig(); renderManage();
@@ -579,6 +851,8 @@ let firstData = true;
 const App = {
   onConfig(cfg) { rooms = cfg.rooms; chores = cfg.chores; people = cfg.people; renderWho(); renderPresence(); rerender({ config: true }); },
   onPresence(p) { presence = p; renderPresence(); },
+  onTasks(l) { tasks = l; if (!firstData) rerender(); },
+  onProjects(l) { projects = l; if (!firstData) rerender(); },
   onLog(l) { log = l; if (!firstData) rerender(); },
   onUser(u) {
     me = u.index; renderWho(); renderPresence();
@@ -616,6 +890,7 @@ document.getElementById("themeBtn").onclick = () => {
 };
 
 bind();
+bindExtraPanel();
 document.getElementById("signInBtn").onclick = () => Backend.signIn();
 document.getElementById("switchAccountBtn").onclick = () => Backend.signOut();
 document.getElementById("demoBanner").classList.toggle("hidden", Backend.mode !== "local");

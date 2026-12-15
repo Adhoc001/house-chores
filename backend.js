@@ -6,6 +6,8 @@
    Firestore layout:
      households/home                 { members:[email,email], people:[name,name], rooms:[...], chores:[...] }
      households/home/days/YYYY-MM-DD { choreId: { by: 0|1, at: timestamp }, ... }
+     households/home/tasks/{id}      "Others" to-dos  { name, created, by, deadline, firstDeadline, extended, done:{by,at}|null }
+     households/home/projects/{id}   { name, started, status: planned|progress|hold|done, doneOn, notes, created, by }
      households/home/presence/0|1    { at: serverTimestamp, active: bool }   (last time each person had the site open)
 
    The app (app.js) owns the in-memory state (rooms, chores, people, log).
@@ -26,12 +28,12 @@ const Store = {
 /* ---------- Starter rooms & chores (used the first time) ---------- */
 function defaultHome(created) {
   const rooms = [
-    { id: "master", icon: "🛏️", name: "Master's Bedroom" },
-    { id: "bedroom", icon: "🧸", name: "Bedroom" },
+    { id: "master", icon: "👶", name: "Qillian Room" },
+    { id: "bedroom", icon: "🛏️", name: "Bedroom" },
     { id: "living", icon: "🛋️", name: "Living Room" },
-    { id: "cr1", icon: "🚽", name: "CR 1" },
-    { id: "cr2", icon: "🚿", name: "CR 2" },
-    { id: "lutuan", icon: "🍳", name: "Lutuan" },
+    { id: "cr1", icon: "🚽", name: "CRQ" },
+    { id: "cr2", icon: "🚿", name: "CRV" },
+    { id: "lutuan", icon: "🍳", name: "Dirty Kitchen" },
     { id: "entry", icon: "🚪", name: "Entryway" },
   ];
   const chores = [
@@ -57,6 +59,27 @@ function defaultHome(created) {
   return { rooms, chores };
 }
 
+/* ---------- One-time room rename (Dec 2026) ----------
+   Only touches a room if it still has its original starter name/emoji,
+   so anything you've edited yourself is left alone. Room ids stay the same,
+   so every chore and all history stay attached. */
+const ROOM_RENAMES = {
+  master: { from: ["Master's Bedroom", "🛏️"], to: ["Qillian Room", "👶"] },
+  bedroom: { from: ["Bedroom", "🧸"], to: ["Bedroom", "🛏️"] },
+  cr1: { from: ["CR 1", "🚽"], to: ["CRQ", "🚽"] },
+  cr2: { from: ["CR 2", "🚿"], to: ["CRV", "🚿"] },
+  lutuan: { from: ["Lutuan", "🍳"], to: ["Dirty Kitchen", "🍳"] },
+};
+function renameRooms(list) {
+  return list.map((r) => {
+    const m = ROOM_RENAMES[r.id];
+    if (!m) return r;
+    const name = r.name === m.from[0] ? m.to[0] : r.name;
+    const icon = r.icon === m.from[1] ? m.to[1] : r.icon;
+    return { ...r, name, icon };
+  });
+}
+
 const cloudConfigured = () =>
   !!window.FIREBASE_CONFIG && !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("PASTE");
 
@@ -69,8 +92,11 @@ const LocalBackend = {
     let r = Store.get("rooms", null), c = Store.get("chores", null);
     let l = Store.get("log", {}), p = Store.get("people", ["Me", "Wife"]);
     if (!r || !c || c.some((x) => !x.room)) ({ rooms: r, chores: c, log: l } = demoData());
+    if (!Store.get("roomsV2", false)) { r = renameRooms(r); Store.set("roomsV2", true); }
     app.onConfig({ rooms: r, chores: c, people: p });
     app.onLog(l);
+    app.onTasks(Store.get("tasks", []));
+    app.onProjects(Store.get("projects", []));
     app.onUser({ index: Store.get("me", 0) });
     this.saveConfig(); this.setEntry();
   },
@@ -78,7 +104,12 @@ const LocalBackend = {
   setEntry() { Store.set("log", log); },
   async clearHistory() { log = {}; Store.set("log", log); },
   setMe(i) { Store.set("me", i); },
-  resetDemo() { const d = demoData(); rooms = d.rooms; chores = d.chores; log = d.log; people = ["Me", "Wife"]; this.saveConfig(); this.setEntry(); },
+  saveTask() { Store.set("tasks", tasks); },
+  deleteTask() { Store.set("tasks", tasks); },
+  saveProject() { Store.set("projects", projects); },
+  deleteProject() { Store.set("projects", projects); },
+  resetDemo() { const d = demoData(); rooms = d.rooms; chores = d.chores; log = d.log; people = ["Me", "Wife"]; tasks = []; projects = [];
+    this.saveConfig(); this.setEntry(); this.saveTask(); this.saveProject(); },
 };
 
 // sample rooms/chores + 60 days of random history, so the demo has something to show
@@ -208,12 +239,24 @@ const CloudBackend = {
         await updateDoc(this.hh, { members: arrayUnion(email), people: ppl }).catch(denied);
         return;
       }
+      if (!data.roomsV2) {
+        // one-time rename of the starter rooms; the snapshot fires again with the new names
+        await updateDoc(this.hh, { rooms: renameRooms(data.rooms || []), roomsV2: true }).catch(denied);
+        return;
+      }
       this.app.onConfig({ rooms: data.rooms || [], chores: data.chores || [], people: data.people || ["Me", "Partner"] });
       this.app.onUser({ index, name: data.people?.[index], email: user.email, photo: user.photoURL });
 
       if (!listeningDays) {
         listeningDays = true;
         this.startPresence(index);
+        const listen = (name, cb) => this.unsubs.push(onSnapshot(this.fs.collection(this.hh, name), (qs) => {
+          const out = [];
+          qs.forEach((d) => out.push({ ...d.data(), id: d.id }));
+          cb(out);
+        }, denied));
+        listen("tasks", (l) => this.app.onTasks(l));
+        listen("projects", (l) => this.app.onProjects(l));
         this.unsubs.push(onSnapshot(this.fs.collection(this.hh, "days"), { includeMetadataChanges: true }, (qs) => {
           const l = {};
           qs.forEach((d) => { const v = d.data(); if (Object.keys(v).length) l[d.id] = v; });
@@ -226,6 +269,17 @@ const CloudBackend = {
 
   saveConfig() {
     return this.fs.setDoc(this.hh, { rooms, chores, people }, { merge: true }).catch((e) => this.app.onAuthState("error", e.message));
+  },
+  saveTask(t) { return this.saveDoc("tasks", t); },
+  deleteTask(id) { return this.removeDoc("tasks", id); },
+  saveProject(p) { return this.saveDoc("projects", p); },
+  deleteProject(id) { return this.removeDoc("projects", id); },
+  saveDoc(col, item) {
+    const { id, ...data } = item;
+    return this.fs.setDoc(this.fs.doc(this.hh, col, id), data).catch((e) => this.app.onAuthState("error", e.message));
+  },
+  removeDoc(col, id) {
+    return this.fs.deleteDoc(this.fs.doc(this.hh, col, id)).catch((e) => this.app.onAuthState("error", e.message));
   },
   setEntry(k, id, entry) {
     const { doc, setDoc, deleteField } = this.fs;

@@ -222,10 +222,10 @@ const Charts = (() => {
 
   /* ---------- Donut (one whole split into a few parts) ----------
      parts: [{ name, value, color }] — total shown in the middle */
-  function donut(container, parts, { format = (v) => v, centerLabel = "total" } = {}) {
+  function donut(container, parts, { format = (v) => v, centerLabel = "total", empty = "No completed chores in this range." } = {}) {
     container.replaceChildren();
     const total = parts.reduce((a, p) => a + p.value, 0);
-    if (!total) { h("p", "viz-empty", "No completed chores in this range.", container); return; }
+    if (!total) { h("p", "viz-empty", empty, container); return; }
 
     const wrap = h("div", "donut-wrap", null, container);
     const S = 200, cx = S / 2, cy = S / 2, R = 92, r = 62;   // outer / inner radius
