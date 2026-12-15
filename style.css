@@ -437,3 +437,11 @@ button.ghost { background: transparent; color: var(--muted); border: 1px solid v
 }
 .demo-banner code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; }
 @media (min-width: 1024px) { .demo-banner { margin-left: 0; } }
+
+/* ---------- Partner last seen ---------- */
+.title-wrap { min-width: 0; }
+.partner-seen { font-size: .75rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partner-seen::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--line); }
+.partner-seen.online::before { background: #0a8a0a; box-shadow: 0 0 0 3px rgba(10,138,10,.15); }
+.partner-seen.p0 b { color: var(--p0); }
+.partner-seen.p1 b { color: var(--p1); }

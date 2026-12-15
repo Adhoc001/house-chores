@@ -6,6 +6,7 @@
    Firestore layout:
      households/home                 { members:[email,email], people:[name,name], rooms:[...], chores:[...] }
      households/home/days/YYYY-MM-DD { choreId: { by: 0|1, at: timestamp }, ... }
+     households/home/presence/0|1    { at: serverTimestamp, active: bool }   (last time each person had the site open)
 
    The app (app.js) owns the in-memory state (rooms, chores, people, log).
    It updates that state first (instant UI) and then asks the backend to save.
@@ -104,7 +105,7 @@ function demoData() {
    ========================================================= */
 const CloudBackend = {
   mode: "cloud",
-  fs: null, authApi: null, auth: null, db: null, hh: null, unsubs: [],
+  fs: null, authApi: null, auth: null, db: null, hh: null, unsubs: [], presence: null,
 
   async start(app) {
     this.app = app;
@@ -133,9 +134,46 @@ const CloudBackend = {
       if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") this.app.onAuthState("error", e.message);
     }
   },
-  signOut() { return this.authApi.signOut(this.auth); },
+  async signOut() {
+    // mark offline, but don't hang sign-out if there's no connection
+    if (this.presence) await Promise.race([this.presence.beat(false), new Promise((r) => setTimeout(r, 1500))]);
+    return this.authApi.signOut(this.auth);
+  },
 
-  stopListening() { this.unsubs.forEach((u) => u()); this.unsubs = []; },
+  stopListening() {
+    this.unsubs.forEach((u) => u()); this.unsubs = [];
+    if (this.presence) { this.presence.stop(); this.presence = null; }
+  },
+
+  // "Last seen": save a heartbeat while the site is open, and listen for the other person's
+  startPresence(index) {
+    const { doc, setDoc, onSnapshot, collection, serverTimestamp } = this.fs;
+    const ref = doc(this.hh, "presence", String(index));
+    const visible = () => document.visibilityState === "visible";
+    const beat = (active) => setDoc(ref, { at: serverTimestamp(), active }).catch(() => {});
+    const onVis = () => beat(visible());
+    const onHide = () => beat(false);
+    const timer = setInterval(() => { if (visible()) beat(true); }, 60000);
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", onHide);
+    const unsub = onSnapshot(collection(this.hh, "presence"), (qs) => {
+      const p = {};
+      qs.forEach((d) => {
+        const v = d.data({ serverTimestamps: "estimate" });
+        if (v.at) p[d.id] = { at: v.at.toMillis(), active: !!v.active };
+      });
+      this.app.onPresence(p);
+    }, () => {});
+    beat(visible());
+    this.presence = {
+      beat,
+      stop() {
+        clearInterval(timer); unsub();
+        document.removeEventListener("visibilitychange", onVis);
+        window.removeEventListener("pagehide", onHide);
+      },
+    };
+  },
 
   onAuth(user) {
     this.stopListening();
@@ -175,6 +213,7 @@ const CloudBackend = {
 
       if (!listeningDays) {
         listeningDays = true;
+        this.startPresence(index);
         this.unsubs.push(onSnapshot(this.fs.collection(this.hh, "days"), { includeMetadataChanges: true }, (qs) => {
           const l = {};
           qs.forEach((d) => { const v = d.data(); if (Object.keys(v).length) l[d.id] = v; });

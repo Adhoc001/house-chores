@@ -81,6 +81,32 @@ function renderWho() {
     .join("");
 }
 
+/* ---------- Render: when the other person was last online ---------- */
+let presence = {};                      // { "0": { at: ms, active: bool }, "1": {...} }
+function ago(ms) {
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return `${s} sec ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} hr${h > 1 ? "s" : ""} ${m % 60} min ago`;
+  const d = new Date(ms);
+  if (keyOf(d) === keyOf(addDays(today(), -1))) return `yesterday at ${fmtTime(ms)}`;
+  return d.toLocaleDateString([], { month: "short", day: "numeric" }) + ` at ${fmtTime(ms)}`;
+}
+function renderPresence() {
+  const el = document.getElementById("partnerSeen");
+  const other = 1 - me, p = presence[other];
+  if (Backend.mode !== "cloud" || !p) { el.className = "partner-seen hidden"; return; }
+  // online = their site is open and sent a heartbeat in the last ~2 minutes
+  const online = p.active && Date.now() - p.at < 150000;
+  const name = esc(people[other] || "Partner");
+  el.className = `partner-seen p${other} ${online ? "online" : ""}`;
+  el.innerHTML = online ? `<b>${name}</b> is online now` : `<b>${name}</b> last seen ${ago(p.at)}`;
+  el.title = "Last opened " + new Date(p.at).toLocaleString();
+}
+setInterval(renderPresence, 10000);
+
 /* ---------- Render: checklist for a day ---------- */
 function renderToday() {
   const isToday = keyOf(viewDate) === keyOf(today());
@@ -545,14 +571,15 @@ function showAuth(state, detail) {
 
 let firstData = true;
 const App = {
-  onConfig(cfg) { rooms = cfg.rooms; chores = cfg.chores; people = cfg.people; renderWho(); rerender({ config: true }); },
+  onConfig(cfg) { rooms = cfg.rooms; chores = cfg.chores; people = cfg.people; renderWho(); renderPresence(); rerender({ config: true }); },
+  onPresence(p) { presence = p; renderPresence(); },
   onLog(l) { log = l; if (!firstData) rerender(); },
   onUser(u) {
-    me = u.index; renderWho();
+    me = u.index; renderWho(); renderPresence();
     if (firstData) { firstData = false; showAuth("ready"); rerender({ config: true }); }
   },
   onAuthState(state, detail) {
-    if (state === "signed-out") firstData = true;
+    if (state === "signed-out") { firstData = true; presence = {}; renderPresence(); }
     showAuth(state, detail);
   },
   onSync(state) {
