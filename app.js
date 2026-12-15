@@ -212,7 +212,9 @@ function renderHistory() {
 const VIZ = {
   person: ["#4f7cff", "#ff5fa2"],   // same colors the app uses for each person
   house: "#008300",                  // whole-household series (validated with both person colors)
-  houseTrack: "#dcefdc",             // lighter step of the same green for meter tracks
+  get houseTrack() {                 // lighter (or, in dark mode, darker) step of the same green for meter tracks
+    return document.documentElement.dataset.theme === "dark" ? "#1c3a22" : "#dcefdc";
+  },
 };
 const statsFilter = { range: "30", from: null, to: null, room: "all" };
 const tableMode = {};                // chartId -> true when showing the table view
@@ -593,6 +595,24 @@ const App = {
     el.title = { live: "Synced — changes appear on both devices instantly",
       saving: "Saving your change…", offline: "No connection — changes will sync when you're back online" }[state];
   },
+};
+
+/* ---------- Light / dark mode (light by default) ---------- */
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  if (dark) document.documentElement.dataset.theme = "dark";
+  else delete document.documentElement.dataset.theme;
+  const b = document.getElementById("themeBtn");
+  b.textContent = dark ? "☀️" : "🌙";
+  b.title = b.ariaLabel = dark ? "Switch to light mode" : "Switch to dark mode";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#1a2030" : "#4f7cff";
+}
+applyTheme(localStorage.getItem("chores:theme") === "dark" ? "dark" : "light");
+document.getElementById("themeBtn").onclick = () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("chores:theme", next);
+  applyTheme(next);
+  if (currentView() === "stats") renderStats();   // redraw charts in the new colors
 };
 
 bind();

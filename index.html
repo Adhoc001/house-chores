@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#4f7cff" />
   <title>House Chores</title>
+  <script>
+    // apply the saved theme before the page draws (light unless dark was chosen)
+    if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
+  </script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,6 +18,7 @@
       <div id="partnerSeen" class="partner-seen hidden"></div>
     </div>
     <div class="who">
+      <button id="themeBtn" class="theme-btn" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
       <span class="who-label">Checking as</span>
       <div class="who-toggle" id="whoToggle"></div>
     </div>

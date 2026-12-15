@@ -9,7 +9,16 @@
 
 const Charts = (() => {
   const NS = "http://www.w3.org/2000/svg";
-  const INK = { primary: "#1d2433", secondary: "#52514e", muted: "#898781", grid: "#e1e0d9", axis: "#c3c2b7", surface: "#ffffff" };
+  // chart ink follows light/dark mode
+  const dark = () => document.documentElement.dataset.theme === "dark";
+  const INK = {
+    get primary() { return dark() ? "#e6e9f2" : "#1d2433"; },
+    get secondary() { return dark() ? "#b7bccb" : "#52514e"; },
+    get muted() { return dark() ? "#8f97a9" : "#898781"; },
+    get grid() { return dark() ? "#2a3244" : "#e1e0d9"; },
+    get axis() { return dark() ? "#46506a" : "#c3c2b7"; },
+    get surface() { return dark() ? "#1a2030" : "#ffffff"; },
+  };
 
   const svgEl = (tag, attrs = {}, parent) => {
     const e = document.createElementNS(NS, tag);
