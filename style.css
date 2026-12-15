@@ -20,6 +20,7 @@
   --live: #0a8a0a;
   --seen-bg: #e6f7e6; --seen-text: #0a7a0a; --seen-off: #b8bfcc;
   --banner-bg: #fff6db; --banner-text: #6b5200; --banner-line: #f3e3ad;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237a8499' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
@@ -40,6 +41,7 @@
   --live: #3ccf5a;
   --seen-bg: #12301a; --seen-text: #5fd97a; --seen-off: #4a5366;
   --banner-bg: #3a3010; --banner-text: #f3dc8a; --banner-line: #574818;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2398a2b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 :root[data-theme="dark"] #view-stats { --ink-2: #b7bccb; --ink-muted: #8f97a9; --hair: #2c3447; }
@@ -572,3 +574,29 @@ button.ghost { background: transparent; color: var(--muted); border: 1px solid v
 .proj-dates label { display: flex; flex-direction: column; gap: 3px; font-size: .72rem; font-weight: 600; color: var(--muted); }
 .project textarea { resize: vertical; }
 @media (min-width: 900px) { .project-list { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Spacing fixes ---------- */
+/* Dropdowns: our own arrow with room to breathe (the browser's sits on the edge) */
+select {
+  -webkit-appearance: none; appearance: none;
+  background-image: var(--chev) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 12px 8px !important;
+  padding-right: 40px !important;
+  cursor: pointer;
+}
+select::-ms-expand { display: none; }
+
+/* Gap between the add form and the list below it */
+.extra-panel .add-form { margin-bottom: 18px; gap: 10px; padding: 14px; }
+.project-list { gap: 12px; }
+.task-list { gap: 10px; }
+
+/* Project card: dropdown and buttons share one height */
+.project { padding: 16px 18px; gap: 10px; }
+.proj-btns { gap: 8px; margin-top: 2px; }
+.proj-btns select, .proj-btns button { height: 36px; box-sizing: border-box; }
+.proj-btns select { padding-top: 0; padding-bottom: 0; padding-left: 12px; min-width: 140px; }
+.proj-btns button:not(.primary) { padding: 0 14px; }
+.task-btns button { min-height: 32px; }

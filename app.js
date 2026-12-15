@@ -287,7 +287,8 @@ function projectDuration(p) {
   if (!p.started) return "";
   const end = p.status === "done" && p.doneOn ? p.doneOn : keyOf(today());
   const n = Math.max(0, daysBetween(p.started, end));
-  return p.status === "done" ? `took ${plural(n, "day")}` : n ? `${plural(n, "day")} so far` : "started today";
+  if (p.status === "done") return n ? `took ${plural(n, "day")}` : "done the same day";
+  return n ? `${plural(n, "day")} so far` : "started today";
 }
 
 function renderProjects() {
