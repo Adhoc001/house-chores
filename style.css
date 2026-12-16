@@ -763,3 +763,58 @@ button.primary:active { box-shadow: var(--press-sm); }
 
 /* Stats table */
 .viz-table th { border-bottom-color: var(--hair); }
+
+/* =========================================================
+   NEUMORPHISM — BOLD (deep shadows, very 3D)
+   Overrides the subtle values above.
+   ========================================================= */
+:root { --sl: #ffffff; --sd: #aab4c8; --g1: #eef2f8; --g2: #d9dfea; }
+:root[data-theme="dark"] { --sl: #2c3449; --sd: #090b11; --g1: #212739; --g2: #181c29; }
+:root, :root[data-theme="dark"] {
+  --raise: 10px 10px 22px var(--sd), -10px -10px 22px var(--sl);
+  --raise-lg: 16px 16px 34px var(--sd), -16px -16px 34px var(--sl);
+  --raise-sm: 5px 5px 11px var(--sd), -5px -5px 11px var(--sl);
+  --press: inset 6px 6px 12px var(--sd), inset -6px -6px 12px var(--sl);
+  --press-sm: inset 3px 3px 7px var(--sd), inset -3px -3px 7px var(--sl);
+  --dome: linear-gradient(145deg, var(--g1), var(--g2));
+  --radius: 20px;
+}
+
+/* Domed (convex) cards */
+.progress-card, .room-card, .chore, .kpi, .viz-card, .filter-row, .add-form,
+.manage-item, .task, .project, .stat-row, .person-card, .auth-card, .user-pop {
+  background: var(--dome);
+}
+.room-card:active, .chore:active, .task:active { background: var(--bg); }
+
+/* Raised buttons get the dome too */
+.icon-btn, .back-btn, .viz-toggle, .task-btns button, .extend-box button, .proj-btns button:not(.primary),
+.manage-item button:not(.save), .clear-btn, .up-signout, .google-btn, button.ghost, button.danger, .link-btn,
+.theme-switch .ts-knob {
+  background: var(--dome);
+}
+.icon-btn:active, .back-btn:active, .viz-toggle:active, .task-btns button:active, .extend-box button:active,
+.proj-btns button:not(.primary):active, .manage-item button:not(.save):active, .clear-btn:active,
+.up-signout:active, .google-btn:active, button.ghost:active, button.danger:active, .link-btn:active {
+  background: var(--bg);
+}
+:root[data-theme="dark"] .theme-switch .ts-knob { background: var(--dome); }
+
+/* Bars float more */
+.topbar { box-shadow: 0 10px 22px -10px var(--sd); }
+.tabbar { box-shadow: 0 -10px 22px -10px var(--sd); }
+@media (min-width: 1024px) { .tabbar { box-shadow: 12px 0 26px -14px var(--sd); } }
+
+/* More breathing room so the deep shadows don't collide */
+.room-grid { gap: 18px; }
+.chore-list, .task-list, .stat-list { gap: 14px; }
+#manageList { gap: 12px 14px; }
+.project-list { gap: 18px; }
+.kpi-row { gap: 16px; margin-bottom: 20px; }
+.dash-grid { gap: 20px; }
+.filter-row, .progress-card { margin-bottom: 20px; }
+.extra-panel .add-form { margin-bottom: 24px; }
+.calendar, .cal-head { gap: 10px; }
+.cal-day { border-radius: 14px; }
+.progress-bar { height: 14px; }
+.chore .box, .task .box { border-radius: 9px; }
