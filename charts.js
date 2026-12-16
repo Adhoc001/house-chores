@@ -17,7 +17,7 @@ const Charts = (() => {
     get muted() { return dark() ? "#8f97a9" : "#898781"; },
     get grid() { return dark() ? "#2a3244" : "#e1e0d9"; },
     get axis() { return dark() ? "#46506a" : "#c3c2b7"; },
-    get surface() { return dark() ? "#1a2030" : "#ffffff"; },
+    get surface() { return dark() ? "#1c2130" : "#e6ebf3"; },   // matches the card color
   };
 
   const svgEl = (tag, attrs = {}, parent) => {

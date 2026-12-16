@@ -656,3 +656,110 @@ select::-ms-expand { display: none; }
   padding: 5px 10px; font-size: .78rem; font-weight: 600; cursor: pointer; margin-top: 12px;
 }
 .clear-btn:hover { color: var(--none); border-color: var(--none); }
+
+/* =========================================================
+   NEUMORPHISM (subtle) — design layer only, applies to both modes
+   Surfaces share one color; raised = soft light + dark shadow,
+   pressed / fields = the same shadows inset.
+   ========================================================= */
+:root {
+  --bg: #e6ebf3; --card: #e6ebf3; --field: #e6ebf3;
+  --text: #1d2433; --muted: #646e88; --line: #d3d9e5;
+  --sl: #ffffff; --sd: #c4cbd9;
+  --row-line: #d8dee9; --row-hover: rgba(255,255,255,.35); --hover: #e6ebf3; --tab-active: #e6ebf3;
+}
+:root[data-theme="dark"] {
+  --bg: #1c2130; --card: #1c2130; --field: #1c2130;
+  --text: #e6e9f2; --muted: #9aa4ba; --line: #2a3144;
+  --sl: #262d41; --sd: #12151f;
+  --row-line: #262c3d; --row-hover: rgba(255,255,255,.03); --hover: #1c2130; --tab-active: #1c2130;
+}
+:root, :root[data-theme="dark"] {
+  --raise: 6px 6px 14px var(--sd), -6px -6px 14px var(--sl);
+  --raise-lg: 10px 10px 24px var(--sd), -10px -10px 24px var(--sl);
+  --raise-sm: 3px 3px 7px var(--sd), -3px -3px 7px var(--sl);
+  --press: inset 3px 3px 7px var(--sd), inset -3px -3px 7px var(--sl);
+  --press-sm: inset 2px 2px 4px var(--sd), inset -2px -2px 4px var(--sl);
+}
+#view-stats { --ink-2: #4a5064; --ink-muted: #6b7389; --hair: #d3d9e5; }
+:root[data-theme="dark"] #view-stats { --ink-2: #b7bccb; --ink-muted: #8f97a9; --hair: #2a3144; }
+
+/* Bars */
+.topbar { background: var(--bg); border-bottom: 0; box-shadow: 0 8px 16px -10px var(--sd); }
+.tabbar { background: var(--bg); border-top: 0; box-shadow: 0 -8px 16px -10px var(--sd); }
+.tabbar button { border-radius: 12px; transition: box-shadow .15s, color .15s; }
+.tabbar button.active { background: var(--bg); box-shadow: var(--press-sm); }
+@media (min-width: 1024px) {
+  .tabbar { border-right: 0; box-shadow: 8px 0 18px -12px var(--sd); }
+  .tabbar button.active { background: var(--bg); box-shadow: var(--press); }
+}
+
+/* Raised surfaces */
+.progress-card, .room-card, .chore, .kpi, .viz-card, .filter-row, .add-form,
+.manage-item, .task, .project, .stat-row, .person-card, .auth-card {
+  background: var(--card); border-top: 0; border-right: 0; box-shadow: var(--raise);
+}
+.room-card, .chore, .task, .project, .manage-item { transition: box-shadow .18s, transform .1s; }
+.room-card { border-bottom-width: 3px; }
+.user-pop { background: var(--card); border: 0; box-shadow: var(--raise-lg); }
+.viz-tip { background: var(--card); border: 0; box-shadow: var(--raise); }
+.auth-card { box-shadow: var(--raise-lg); }
+#manageList .group-title { border-bottom: 0; box-shadow: 0 1px 0 var(--sl), 0 -1px 0 var(--sd) inset; }
+
+/* Pressed when tapped */
+.room-card:active, .chore:active, .task:active { transform: none; box-shadow: var(--press); }
+@media (hover: hover) {
+  .room-card:hover, .chore:hover { box-shadow: var(--raise-lg); }
+  .cal-day:not(.future):not(.blank):hover { filter: none; box-shadow: var(--raise); }
+}
+
+/* Calendar */
+.cal-day { box-shadow: var(--raise-sm); transition: box-shadow .15s; }
+.cal-day.blank { box-shadow: none; }
+.cal-day.future { box-shadow: var(--press-sm); opacity: .5; }
+.cal-day:not(.future):not(.blank):active { box-shadow: var(--press); }
+
+/* Sunken: fields, tracks, checkboxes, pills */
+input, select, textarea,
+.add-form input, .add-form select, .add-form textarea, .names input,
+.filter select, .filter input, .project input, .project select, .project textarea,
+.extend-box input, .manage-item.editing input {
+  background-color: var(--field); border: 0 !important; box-shadow: var(--press); color: var(--text);
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
+.progress-bar, .room-card .r-bar, .split-bar { background: var(--bg); box-shadow: var(--press-sm); }
+.progress-bar { height: 12px; }
+.chore .box, .task .box { border: 0; background: var(--bg); box-shadow: var(--press-sm); }
+.chore.done .box, .task.done .box { box-shadow: var(--raise-sm); }
+.tag, .qty { background: var(--bg); box-shadow: var(--press-sm); }
+.proj-notes { background: var(--bg); box-shadow: var(--press-sm); }
+.who-toggle, .seg { background: var(--bg); box-shadow: var(--press); }
+.who-toggle button.active, .seg button.active { box-shadow: var(--raise-sm); }
+
+/* Raised buttons */
+.icon-btn, .back-btn, .viz-toggle, .task-btns button, .extend-box button, .proj-btns button:not(.primary),
+.manage-item button, .clear-btn, .up-signout, .google-btn, button.ghost, button.danger, .signout-btn, .link-btn {
+  background: var(--bg); border: 0 !important; box-shadow: var(--raise-sm); transition: box-shadow .15s, color .15s;
+}
+.link-btn { padding: 8px 16px; border-radius: 999px; }
+.manage-item button.save { background: var(--accent); color: #fff; }
+button.primary { box-shadow: var(--raise-sm); transition: box-shadow .15s, filter .15s; }
+button.primary:hover { filter: brightness(1.05); }
+.icon-btn:active, .back-btn:active, .viz-toggle:active, .task-btns button:active, .extend-box button:active,
+.proj-btns button:active, .manage-item button:active, .clear-btn:active, .up-signout:active, .google-btn:active,
+button.ghost:active, button.danger:active, .link-btn:active, .tabbar button:active, .theme-switch:active,
+button.primary:active { box-shadow: var(--press-sm); }
+.icon-btn:disabled { box-shadow: var(--press-sm); }
+.google-btn:hover, .up-signout:hover { background: var(--bg); }
+
+/* Header controls */
+.theme-switch { background: var(--bg); border: 0; box-shadow: var(--press); }
+.theme-switch:hover { border: 0; }
+.theme-switch .ts-knob { background: var(--bg); box-shadow: var(--raise-sm); }
+:root[data-theme="dark"] .theme-switch { background: var(--bg); border: 0; }
+:root[data-theme="dark"] .theme-switch .ts-knob { background: #2a3248; box-shadow: var(--raise-sm); }
+.avatar { box-shadow: var(--raise-sm); }
+.avatar:hover, .avatar[aria-expanded="true"] { box-shadow: var(--press-sm); }
+
+/* Stats table */
+.viz-table th { border-bottom-color: var(--hair); }
