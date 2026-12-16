@@ -7,6 +7,7 @@
      households/home                 { members:[email,email], people:[name,name], rooms:[...], chores:[...] }
      households/home/days/YYYY-MM-DD { choreId: { by: 0|1, at: timestamp }, ... }
      households/home/tasks/{id}      "Others" to-dos  { name, created, by, deadline, firstDeadline, extended, done:{by,at}|null }
+     households/home/groceries/{id}  { name, qty, created, by, bought:{by,at}|null }
      households/home/projects/{id}   { name, started, status: planned|progress|hold|done, doneOn, notes, created, by }
      households/home/presence/0|1    { at: serverTimestamp, active: bool }   (last time each person had the site open)
 
@@ -97,6 +98,7 @@ const LocalBackend = {
     app.onLog(l);
     app.onTasks(Store.get("tasks", []));
     app.onProjects(Store.get("projects", []));
+    app.onGroceries(Store.get("groceries", []));
     app.onUser({ index: Store.get("me", 0) });
     this.saveConfig(); this.setEntry();
   },
@@ -107,9 +109,11 @@ const LocalBackend = {
   saveTask() { Store.set("tasks", tasks); },
   deleteTask() { Store.set("tasks", tasks); },
   saveProject() { Store.set("projects", projects); },
+  saveGrocery() { Store.set("groceries", groceries); },
+  deleteGrocery() { Store.set("groceries", groceries); },
   deleteProject() { Store.set("projects", projects); },
-  resetDemo() { const d = demoData(); rooms = d.rooms; chores = d.chores; log = d.log; people = ["Me", "Wife"]; tasks = []; projects = [];
-    this.saveConfig(); this.setEntry(); this.saveTask(); this.saveProject(); },
+  resetDemo() { const d = demoData(); rooms = d.rooms; chores = d.chores; log = d.log; people = ["Me", "Wife"]; tasks = []; projects = []; groceries = [];
+    this.saveConfig(); this.setEntry(); this.saveTask(); this.saveProject(); this.saveGrocery(); },
 };
 
 // sample rooms/chores + 60 days of random history, so the demo has something to show
@@ -257,6 +261,7 @@ const CloudBackend = {
         }, denied));
         listen("tasks", (l) => this.app.onTasks(l));
         listen("projects", (l) => this.app.onProjects(l));
+        listen("groceries", (l) => this.app.onGroceries(l));
         this.unsubs.push(onSnapshot(this.fs.collection(this.hh, "days"), { includeMetadataChanges: true }, (qs) => {
           const l = {};
           qs.forEach((d) => { const v = d.data(); if (Object.keys(v).length) l[d.id] = v; });
@@ -274,6 +279,8 @@ const CloudBackend = {
   deleteTask(id) { return this.removeDoc("tasks", id); },
   saveProject(p) { return this.saveDoc("projects", p); },
   deleteProject(id) { return this.removeDoc("projects", id); },
+  saveGrocery(g) { return this.saveDoc("groceries", g); },
+  deleteGrocery(id) { return this.removeDoc("groceries", id); },
   saveDoc(col, item) {
     const { id, ...data } = item;
     return this.fs.setDoc(this.fs.doc(this.hh, col, id), data).catch((e) => this.app.onAuthState("error", e.message));

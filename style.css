@@ -616,3 +616,43 @@ select::-ms-expand { display: none; }
 #manageList .manage-item .when { display: block; font-size: .72rem; font-weight: 500; color: var(--muted); }
 #manageList .manage-item > span:first-child { font-size: 1rem; }
 #manageList .manage-item button { padding: 4px 8px; font-size: .75rem; border-radius: 7px; }
+
+/* ---------- Header: partner status beside the title ---------- */
+.topbar h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.topbar h1 .partner-seen { display: inline-flex; margin-top: 0; font-size: .78rem; }
+
+/* ---------- Header: minimal account button + menu ---------- */
+.user-menu { position: relative; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
+  font-weight: 800; font-size: .95rem; color: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--line); transition: box-shadow .15s;
+}
+.avatar.p0 { background: var(--p0); }
+.avatar.p1 { background: var(--p1); color: #0b0b0b; }
+.avatar:hover, .avatar[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+.user-pop {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 20; min-width: 220px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.18);
+}
+.up-name { font-weight: 700; }
+.up-email { font-size: .8rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.up-sync { margin: 10px 0 12px; }
+.up-sync .sync { margin-left: 0; font-size: .75rem; }
+.up-signout {
+  width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--field); color: var(--none); font-weight: 700; font-size: .9rem; cursor: pointer;
+}
+.up-signout:hover { background: var(--hover); }
+
+/* ---------- Groceries ---------- */
+.qty { margin-left: 8px; font-size: .78rem; font-weight: 600; color: var(--muted); background: var(--bg); padding: 2px 8px; border-radius: 999px; }
+.add-form #groceryName { flex: 1 1 200px; min-width: 0; }
+.add-form .qty-input { flex: 0 1 160px; min-width: 0; }
+.section-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.clear-btn {
+  border: 1px solid var(--line); background: var(--field); color: var(--muted); border-radius: 8px;
+  padding: 5px 10px; font-size: .78rem; font-weight: 600; cursor: pointer; margin-top: 12px;
+}
+.clear-btn:hover { color: var(--none); border-color: var(--none); }

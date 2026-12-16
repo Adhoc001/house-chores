@@ -9,18 +9,26 @@
     // apply the saved theme before the page draws (light unless dark was chosen)
     if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
   </script>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <header class="topbar">
     <div class="title-wrap">
-      <h1>🏠 House Chores <span id="syncStatus" class="sync"></span></h1>
-      <div id="partnerSeen" class="partner-seen hidden"></div>
+      <h1>🏠 House Chores <span id="partnerSeen" class="partner-seen hidden"></span></h1>
     </div>
     <div class="who">
       <button id="themeBtn" class="theme-switch" role="switch" aria-checked="false" aria-label="Dark mode" title="Switch to dark mode"><span class="ts-sun">☀️</span><span class="ts-moon">🌙</span><span class="ts-knob"></span></button>
       <span class="who-label">Checking as</span>
       <div class="who-toggle" id="whoToggle"></div>
+      <div id="userMenu" class="user-menu hidden">
+        <button id="avatarBtn" class="avatar" aria-haspopup="true" aria-expanded="false" title="Account"></button>
+        <div id="userPop" class="user-pop hidden" role="menu">
+          <div class="up-name" id="upName"></div>
+          <div class="up-email" id="upEmail"></div>
+          <div class="up-sync"><span id="syncStatus" class="sync"></span></div>
+          <button id="signOutBtn" class="up-signout" role="menuitem">Sign out</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -219,9 +227,9 @@
     <button data-view="chores"><span>⚙️</span>Chores</button>
   </nav>
 
-  <script src="charts.js?v=9"></script>
-  <script src="firebase-config.js?v=9"></script>
-  <script src="backend.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="charts.js?v=10"></script>
+  <script src="firebase-config.js?v=10"></script>
+  <script src="backend.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

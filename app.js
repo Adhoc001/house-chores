@@ -23,10 +23,11 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // tasks:    "Others" to-dos [{ id, name, created, by, deadline|null, firstDeadline|null, extended, done:{by,at}|null }]
 // projects: [{ id, name, started:"YYYY-MM-DD", status, doneOn|null, notes, created, by }]
 let rooms = [], chores = [], log = {}, people = ["Me", "Wife"];
-let tasks = [], projects = [];
+// groceries: [{ id, name, qty, created, by, bought:{by,at}|null }]
+let tasks = [], projects = [], groceries = [];
 let me = 0;                             // which person is using this device (0 or 1)
 let viewDate = today();                 // day shown on the checklist
-let openRoom = null;                    // room being viewed (null = room grid; "@others" / "@projects" = those boxes)
+let openRoom = null;                    // room being viewed (null = room grid; "@groceries" / "@others" / "@projects" = Planner boxes)
 let calMonth = new Date(today().getFullYear(), today().getMonth(), 1);
 const Backend = cloudConfigured() ? CloudBackend : LocalBackend;
 
@@ -70,13 +71,21 @@ function streak(chore) {
 }
 
 /* ---------- Render: who is using this device ---------- */
+let myEmail = "";
 function renderWho() {
   const el = document.getElementById("whoToggle");
   if (Backend.mode === "cloud") {
-    document.querySelector(".who-label").textContent = "Signed in as";
-    el.className = "who-account";
-    el.innerHTML = `<span class="me-chip p${me}">${esc(people[me] || "")}</span>
-      <button class="signout-btn" id="signOutBtn" title="Sign out">Sign out</button>`;
+    // minimal: just a round initial; tap it for name, email, sync state and Sign out
+    document.querySelector(".who-label").classList.add("hidden");
+    el.classList.add("hidden");
+    document.getElementById("userMenu").classList.remove("hidden");
+    const name = people[me] || "";
+    const btn = document.getElementById("avatarBtn");
+    btn.className = `avatar p${me}`;
+    btn.textContent = (name.trim()[0] || "?").toUpperCase();
+    btn.title = name;
+    document.getElementById("upName").textContent = name;
+    document.getElementById("upEmail").textContent = myEmail;
     return;
   }
   el.innerHTML = people
@@ -132,7 +141,7 @@ function renderToday() {
   document.getElementById("nextDay").disabled = isToday;
   document.getElementById("backToday").classList.toggle("hidden", isToday);
 
-  const extra = openRoom === "@others" || openRoom === "@projects" ? openRoom : null;
+  const extra = ["@groceries", "@others", "@projects"].includes(openRoom) ? openRoom : null;
   document.querySelector("#view-today .day-nav").classList.toggle("hidden", !!extra);
   document.querySelector("#view-today .progress-card").classList.toggle("hidden", !!extra);
   document.getElementById("extraPanel").classList.toggle("hidden", !extra);
@@ -141,8 +150,8 @@ function renderToday() {
     document.getElementById("roomGrid").classList.add("hidden");
     document.getElementById("choreList").classList.add("hidden");
     document.getElementById("backToday").classList.add("hidden");
-    document.getElementById("roomTitle").textContent = extra === "@others" ? "📌 Others" : "🛠️ Projects";
-    keepTyping(document.getElementById("extraPanel"), extra === "@others" ? renderOthers : renderProjects);
+    document.getElementById("roomTitle").textContent = { "@groceries": "🛒 Groceries", "@others": "📌 Others", "@projects": "🛠️ Projects" }[extra];
+    keepTyping(document.getElementById("extraPanel"), { "@groceries": renderGroceries, "@others": renderOthers, "@projects": renderProjects }[extra]);
     return;
   }
 
@@ -207,7 +216,13 @@ function extraCards() {
   const open = tasks.filter((t) => !t.done), late = open.filter(isOverdue).length;
   const active = projects.filter((p) => p.status === "progress").length;
   const notDone = projects.filter((p) => p.status !== "done").length;
-  return `<h3 class="grid-title">To-dos &amp; projects</h3>
+  const toBuy = groceries.filter((g) => !g.bought).length;
+  return `<h3 class="grid-title">Planner</h3>
+    <button class="room-card extra-card" data-room="@groceries">
+      <span class="r-icon">🛒</span>
+      <span class="r-name">Groceries</span>
+      <span class="r-count">${toBuy ? plural(toBuy, "item") + " to buy" : "List is empty ✓"}</span>
+    </button>
     <button class="room-card extra-card ${late ? "late" : ""}" data-room="@others">
       <span class="r-icon">📌</span>
       <span class="r-name">Others</span>
@@ -290,6 +305,38 @@ function renderOthers() {
     <ul class="task-list">${done.map(doneRow).join("") || `<li class="empty">Nothing done yet</li>`}</ul>`;
 }
 
+function renderGroceries() {
+  const need = groceries.filter((g) => !g.bought).sort((a, b) => a.created - b.created);
+  const got = groceries.filter((g) => g.bought).sort((a, b) => b.bought.at - a.bought.at);
+  const qty = (g) => (g.qty ? `<span class="qty">${esc(g.qty)}</span>` : "");
+  const row = (g) => `<li class="task grocery" data-grocery="${g.id}">
+      <button class="box" data-gact="buy" aria-label="Mark bought"></button>
+      <div class="info"><div class="name">${esc(g.name)}${qty(g)}</div>
+        <div class="meta">added by ${esc(people[g.by] || "")}</div></div>
+      <div class="task-btns"><button data-gact="del" class="del" aria-label="Delete">✕</button></div>
+    </li>`;
+  const gotRow = (g) => `<li class="task grocery done p${g.bought.by}" data-grocery="${g.id}">
+      <button class="box" data-gact="unbuy" aria-label="Put back on the list">✓</button>
+      <div class="info"><div class="name">${esc(g.name)}${qty(g)}</div>
+        <div class="meta">✓ ${esc(people[g.bought.by] || "")} · ${new Date(g.bought.at).toLocaleDateString([], { month: "short", day: "numeric" })} at ${fmtTime(g.bought.at)}</div></div>
+      <div class="task-btns"><button data-gact="del" class="del" aria-label="Delete">✕</button></div>
+    </li>`;
+  document.getElementById("extraPanel").innerHTML = `
+    <p class="panel-hint">Add what you need. Tick it when it's in the cart. Tap ✓ again to put it back on the list.</p>
+    <form id="groceryForm" class="add-form">
+      <input id="groceryName" placeholder="Item, e.g. Diapers" required />
+      <input id="groceryQty" class="qty-input" placeholder="Qty, e.g. 2 packs" />
+      <button type="submit" class="primary">Add</button>
+    </form>
+    <h2 class="section-title">To buy · ${need.length}</h2>
+    <ul class="task-list">${need.map(row).join("") || `<li class="empty">Nothing to buy 🎉</li>`}</ul>
+    <div class="section-row">
+      <h2 class="section-title">Bought · ${got.length}</h2>
+      ${got.length ? `<button class="clear-btn" data-gact="clear">Clear bought</button>` : ""}
+    </div>
+    <ul class="task-list">${got.map(gotRow).join("") || `<li class="empty">Nothing bought yet</li>`}</ul>`;
+}
+
 function projectDuration(p) {
   if (!p.started) return "";
   const end = p.status === "done" && p.doneOn ? p.doneOn : keyOf(today());
@@ -355,7 +402,12 @@ function bindExtraPanel() {
 
   panel.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (e.target.id === "taskForm") {
+    if (e.target.id === "groceryForm") {
+      const name = document.getElementById("groceryName").value.trim(); if (!name) return;
+      const g = { id: newId("g"), name, qty: document.getElementById("groceryQty").value.trim(), created: Date.now(), by: me, bought: null };
+      e.target.reset(); groceries.push(g); renderToday(); Backend.saveGrocery(g);
+      document.getElementById("groceryName").focus();
+    } else if (e.target.id === "taskForm") {
       const name = document.getElementById("taskName").value.trim(); if (!name) return;
       const t = { id: newId("t"), name, created: Date.now(), by: me, deadline: document.getElementById("taskDeadline").value || null,
         firstDeadline: null, extended: 0, done: null };
@@ -371,6 +423,22 @@ function bindExtraPanel() {
   });
 
   panel.addEventListener("click", (e) => {
+    const gb = e.target.closest("button[data-gact]");
+    if (gb) {
+      const act = gb.dataset.gact;
+      if (act === "clear") {
+        const got = groceries.filter((g) => g.bought);
+        if (!confirm(`Remove ${plural(got.length, "bought item")} from the list?`)) return;
+        groceries = groceries.filter((g) => !g.bought); renderToday();
+        got.forEach((g) => Backend.deleteGrocery(g.id));
+        return;
+      }
+      const g = groceries.find((x) => x.id === gb.closest("[data-grocery]")?.dataset.grocery); if (!g) return;
+      if (act === "buy") { g.bought = { by: me, at: Date.now() }; renderToday(); Backend.saveGrocery(g); }
+      else if (act === "unbuy") { g.bought = null; renderToday(); Backend.saveGrocery(g); }
+      else if (act === "del") { groceries = groceries.filter((x) => x !== g); renderToday(); Backend.deleteGrocery(g.id); }
+      return;
+    }
     const b = e.target.closest("button[data-act], button[data-ext]"); if (!b) return;
     const t = findTask(b), p = findProj(b);
     if (t) {
@@ -728,9 +796,15 @@ function bind() {
 
   document.getElementById("whoToggle").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.id === "signOutBtn") { if (confirm("Sign out of House Chores?")) Backend.signOut(); return; }
     me = Number(b.dataset.i); Backend.setMe(me); renderWho();
   });
+  // account menu
+  const pop = document.getElementById("userPop"), avatar = document.getElementById("avatarBtn");
+  const setPop = (open) => { pop.classList.toggle("hidden", !open); avatar.setAttribute("aria-expanded", String(open)); };
+  avatar.onclick = (e) => { e.stopPropagation(); setPop(pop.classList.contains("hidden")); };
+  document.addEventListener("click", (e) => { if (!e.target.closest("#userMenu")) setPop(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setPop(false); });
+  document.getElementById("signOutBtn").onclick = () => { setPop(false); if (confirm("Sign out of House Chores?")) Backend.signOut(); };
 
   document.getElementById("choreList").addEventListener("click", (e) => {
     const li = e.target.closest(".chore"); if (li) toggle(li.dataset.id);
@@ -860,9 +934,10 @@ const App = {
   onPresence(p) { presence = p; renderPresence(); },
   onTasks(l) { tasks = l; if (!firstData) rerender(); },
   onProjects(l) { projects = l; if (!firstData) rerender(); },
+  onGroceries(l) { groceries = l; if (!firstData) rerender(); },
   onLog(l) { log = l; if (!firstData) rerender(); },
   onUser(u) {
-    me = u.index; renderWho(); renderPresence();
+    me = u.index; myEmail = u.email || ""; renderWho(); renderPresence();
     if (firstData) { firstData = false; showAuth("ready"); rerender({ config: true }); }
   },
   onAuthState(state, detail) {
@@ -872,7 +947,7 @@ const App = {
   onSync(state) {
     const el = document.getElementById("syncStatus");
     el.className = "sync " + state;
-    el.textContent = { live: "Live", saving: "Saving…", offline: "Offline" }[state];
+    el.textContent = { live: "Synced", saving: "Saving…", offline: "Offline" }[state];
     el.title = { live: "Synced — changes appear on both devices instantly",
       saving: "Saving your change…", offline: "No connection — changes will sync when you're back online" }[state];
   },
