@@ -491,16 +491,16 @@ button.ghost { background: transparent; color: var(--muted); border: 1px solid v
 .demo-banner code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; }
 @media (min-width: 1024px) { .demo-banner { margin-left: 0; } }
 
-/* ---------- Partner online status ---------- */
+/* ---------- Partner online status (minimal) ---------- */
 .title-wrap { min-width: 0; }
 .partner-seen {
-  display: inline-flex; align-items: center; gap: 7px; margin-top: 4px; max-width: 100%;
-  font-size: .78rem; font-weight: 600; color: var(--muted);
-  background: var(--bg); padding: 3px 10px 3px 8px; border-radius: 999px; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px; margin-top: 3px;
+  font-size: .78rem; font-weight: 600; color: var(--muted); white-space: nowrap;
 }
-.partner-seen span { overflow: hidden; text-overflow: ellipsis; }
-.partner-seen .light { width: 9px; height: 9px; border-radius: 50%; background: var(--seen-off); flex-shrink: 0; position: relative; }
-.partner-seen.online { color: var(--seen-text); background: var(--seen-bg); }
+.partner-seen .seen-time { font-weight: 500; opacity: .85; }
+.partner-seen .seen-time::before { content: "·"; margin-right: 6px; }
+.partner-seen .light { width: 8px; height: 8px; border-radius: 50%; background: var(--seen-off); flex-shrink: 0; position: relative; }
+.partner-seen.online { color: var(--text); }
 .partner-seen.online .light { background: #1fbf3a; box-shadow: 0 0 6px #1fbf3a; }
 .partner-seen.online .light::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%; background: #1fbf3a;

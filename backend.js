@@ -184,7 +184,7 @@ const CloudBackend = {
     const beat = (active) => setDoc(ref, { at: serverTimestamp(), active }).catch(() => {});
     const onVis = () => beat(visible());
     const onHide = () => beat(false);
-    const timer = setInterval(() => { if (visible()) beat(true); }, 60000);
+    const timer = setInterval(() => { if (visible()) beat(true); }, 15000);   // keeps "online" accurate to ~30s
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pagehide", onHide);
     const unsub = onSnapshot(collection(this.hh, "presence"), (qs) => {

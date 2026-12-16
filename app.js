@@ -97,22 +97,29 @@ function ago(ms) {
   if (keyOf(d) === keyOf(addDays(today(), -1))) return `yesterday at ${fmtTime(ms)}`;
   return d.toLocaleDateString([], { month: "short", day: "numeric" }) + ` at ${fmtTime(ms)}`;
 }
+// short "last online" time: 45s ago · 12m ago · 3h ago · yesterday 1:41 AM · Dec 10
+function agoShort(ms) {
+  const sec = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (sec < 60) return `${sec}s ago`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+  if (sec < 86400 && keyOf(new Date(ms)) === keyOf(today())) return `${Math.floor(sec / 3600)}h ago`;
+  if (keyOf(new Date(ms)) === keyOf(addDays(today(), -1))) return `yesterday ${fmtTime(ms)}`;
+  return new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+const ONLINE_MS = 35000;                // heartbeat every 15s, so online within ~30s
 function renderPresence() {
   const el = document.getElementById("partnerSeen");
   if (Backend.mode !== "cloud") { el.className = "partner-seen hidden"; return; }
   // person 1 (first to sign in) is the husband, person 2 is the wife
   const other = 1 - me, p = presence[other];
-  const who = other === 1 ? "Your wife" : "Your husband";
-  // online = their site is open and sent a heartbeat in the last ~2 minutes
-  const online = !!p && p.active && Date.now() - p.at < 150000;
-  el.className = `partner-seen p${other} ${online ? "online" : ""}`;
-  el.innerHTML = `<i class="light"></i><span>${
-    !p ? `${who} hasn't opened the app yet`
-    : online ? `${who} is online`
-    : `${who} was online ${ago(p.at)}`}</span>`;
-  el.title = p ? `${people[other] || who} last opened the app ${new Date(p.at).toLocaleString()}` : "";
+  const who = other === 1 ? "Wife" : "Husband";
+  const online = !!p && p.active && Date.now() - p.at < ONLINE_MS;
+  el.className = `partner-seen ${online ? "online" : ""}`;
+  el.innerHTML = `<i class="light"></i><span>${who}</span>${online ? "" : `<span class="seen-time">${p ? agoShort(p.at) : "not yet"}</span>`}`;
+  el.title = !p ? `${who} hasn't opened the app yet`
+    : online ? `${who} is online` : `${who} was last online ${new Date(p.at).toLocaleString()}`;
 }
-setInterval(renderPresence, 10000);
+setInterval(renderPresence, 5000);
 
 /* ---------- Render: checklist for a day ---------- */
 function renderToday() {
