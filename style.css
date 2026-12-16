@@ -600,3 +600,19 @@ select::-ms-expand { display: none; }
 .proj-btns select { padding-top: 0; padding-bottom: 0; padding-left: 12px; min-width: 140px; }
 .proj-btns button:not(.primary) { padding: 0 14px; }
 .task-btns button { min-height: 32px; }
+
+/* ---------- Chores tab: bigger room headings, compact chore rows ---------- */
+#manageList { gap: 6px 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+#manageList .group-title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 1.3rem; font-weight: 800; margin: 26px 0 6px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+#manageList .group-title:first-child { margin-top: 4px; }
+#manageList .group-title .g-icon { font-size: 1.6rem; line-height: 1; }
+#manageList .group-title .g-count { margin-left: auto; font-size: .8rem; font-weight: 600; color: var(--muted); }
+#manageList .manage-item { padding: 6px 8px 6px 12px; gap: 8px; border-radius: 10px; font-size: .88rem; min-height: 40px; }
+#manageList .manage-item .name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+#manageList .manage-item .when { display: block; font-size: .72rem; font-weight: 500; color: var(--muted); }
+#manageList .manage-item > span:first-child { font-size: 1rem; }
+#manageList .manage-item button { padding: 4px 8px; font-size: .75rem; border-radius: 7px; }

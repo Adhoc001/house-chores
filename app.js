@@ -668,11 +668,10 @@ function renderManage() {
   document.getElementById("manageList").innerHTML = rooms.map((r) => {
     const inRoom = chores.filter((c) => c.room === r.id);
     if (!inRoom.length) return "";
-    return `<li class="group-title">${esc(r.icon || "")} ${esc(r.name)}</li>` + inRoom.map((c) => `
+    return `<li class="group-title"><span class="g-icon">${esc(r.icon || "🏠")}</span>${esc(r.name)}<span class="g-count">${inRoom.length} chore${inRoom.length === 1 ? "" : "s"}</span></li>` + inRoom.map((c) => `
     <li class="manage-item">
       <span>${esc(c.icon || "•")}</span>
-      <span class="name">${esc(c.name)}</span>
-      <span class="tag">${c.freq === "daily" ? "Every day" : "Every " + DAY_NAMES[c.day]}</span>
+      <span class="name">${esc(c.name)}<small class="when">${c.freq === "daily" ? "Every day" : "Every " + DAY_NAMES[c.day]}</small></span>
       <button data-del="${c.id}">Delete</button>
     </li>`).join("");
   }).join("") || `<li class="empty">No chores yet</li>`;
