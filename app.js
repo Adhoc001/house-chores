@@ -17,7 +17,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 /* ---------- State ---------- */
 // rooms:  [{ id, name, icon }]
-// chores: [{ id, room, name, icon, freq: "daily"|"weekly", day: 0-6, created: "YYYY-MM-DD" }]
+// chores: [{ id, room, name, icon, freq: "daily"|"weekly"|"once", day: 0-6, created: "YYYY-MM-DD" }]  ("once" = only on its created day)
 // log:    { "YYYY-MM-DD": { choreId: { by: 0|1, at: timestamp } } }
 // people: ["Me", "Wife"]
 // tasks:    "Others" to-dos [{ id, name, created, by, deadline|null, firstDeadline|null, extended, done:{by,at}|null }]
@@ -34,9 +34,13 @@ const Backend = cloudConfigured() ? CloudBackend : LocalBackend;
 const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? "No room";
 
 /* ---------- Core logic ---------- */
+function isDue(c, date) {
+  if (c.freq === "once") return keyOf(date) === c.created;
+  return c.freq === "daily" || c.day === date.getDay();
+}
 function dueOn(date) {
   const k = keyOf(date);
-  return chores.filter((c) => c.created <= k && (c.freq === "daily" || c.day === date.getDay()));
+  return chores.filter((c) => c.created <= k && isDue(c, date));
 }
 
 function toggle(choreId) {
@@ -61,8 +65,7 @@ function streak(chore) {
   for (let i = 0; i < 730; i++, d = addDays(d, -1)) {
     const k = keyOf(d);
     if (k < chore.created) break;
-    const isDue = chore.freq === "daily" || chore.day === d.getDay();
-    if (!isDue) continue;
+    if (!isDue(chore, d)) continue;
     if (log[k]?.[chore.id]) n++;
     else if (i === 0) continue;   // today isn't over yet
     else break;
@@ -488,7 +491,7 @@ function renderChoreList(due, entries) {
   const sorted = [...due].sort((a, b) => !!entries[a.id] - !!entries[b.id]);
   list.innerHTML = sorted.map((c) => {
     const e = entries[c.id];
-    const tag = c.freq === "weekly" ? `<span class="tag">weekly</span>` : "";
+    const tag = c.freq === "weekly" ? `<span class="tag">weekly</span>` : c.freq === "once" ? `<span class="tag">one-time</span>` : "";
     const meta = e ? `✓ ${esc(people[e.by])} · ${fmtTime(e.at)}` : "Not done yet";
     return `<li class="chore ${e ? "done p" + e.by : ""}" data-id="${c.id}">
       <div class="box">${e ? "✓" : ""}</div>
@@ -746,7 +749,7 @@ function renderManage() {
     return `<li class="group-title"><span class="g-icon">${esc(r.icon || "🏠")}</span>${esc(r.name)}<span class="g-count">${inRoom.length} chore${inRoom.length === 1 ? "" : "s"}</span></li>` + inRoom.map((c) => `
     <li class="manage-item">
       <span>${esc(c.icon || "•")}</span>
-      <span class="name">${esc(c.name)}<small class="when">${c.freq === "daily" ? "Every day" : "Every " + DAY_NAMES[c.day]}</small></span>
+      <span class="name">${esc(c.name)}<small class="when">${c.freq === "daily" ? "Every day" : c.freq === "once" ? "Only on " + c.created : "Every " + DAY_NAMES[c.day]}</small></span>
       <button data-del="${c.id}">Delete</button>
     </li>`).join("");
   }).join("") || `<li class="empty">No chores yet</li>`;
