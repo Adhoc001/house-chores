@@ -837,3 +837,11 @@ button.primary:active { box-shadow: var(--press-sm); }
 :root[data-theme="dark"] { --full: #34c77b; --partial: #ffc542; --none: #ff6b6b; }
 :root[data-theme="dark"] .cal-day.partial { color: #5a4300; }
 :root[data-theme="dark"] .due.soon { color: #f0b44a; }
+
+/* Stats meters: the empty part of the bar uses the same sunken groove as the Today progress bars,
+   so it's clearly visible even at 0% (the pale green track blended into the card) */
+.meter-track, .cell-meter { background: var(--bg) !important; box-shadow: var(--press-sm); }
+:root:not([data-theme="dark"]) .meter-track, :root:not([data-theme="dark"]) .cell-meter {
+  background: #d3dae6 !important;
+}
+.meter-track { height: 12px; }
