@@ -879,3 +879,9 @@ button.primary:active { box-shadow: var(--press-sm); }
 .fin-row .amt input::placeholder { color: var(--muted); opacity: .55; font-weight: 600; }
 .fin-row .amt input.need { border-color: var(--none); box-shadow: 0 0 0 2px var(--none); }
 .fin-row .amt input.need::placeholder { color: var(--none); opacity: 1; }
+
+/* Salary history table */
+.viz-table td.up { color: var(--good); font-weight: 600; }
+.viz-table td.down { color: var(--none); font-weight: 600; }
+.viz-table td.flat { color: var(--muted); }
+.viz-table td.strong { font-weight: 700; }

@@ -297,7 +297,7 @@ const Charts = (() => {
   }
 
   /* ---------- Table (table-view twin + breakdown table) ----------
-     columns: [{ label, align? }], rows: [[cell...]] — cells are strings or {text, meter, color} */
+     columns: [{ label, align? }], rows: [[cell...]] — cells are strings or {text, meter, color, cls?} */
   function table(container, columns, rows) {
     container.replaceChildren();
     if (!rows.length) { h("p", "viz-empty", "No data in this range.", container); return; }
@@ -310,6 +310,7 @@ const Charts = (() => {
       r.forEach((cell, i) => {
         const td = h("td", columns[i].align === "right" ? "num" : "", null, row);
         if (cell && typeof cell === "object") {
+          if (cell.cls) td.classList.add(cell.cls);
           if (cell.meter != null) {
             const w = h("span", "cell-meter", null, td);
             w.style.background = cell.track;

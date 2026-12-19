@@ -275,8 +275,54 @@ function bindFinance() {
   });
 }
 
+/* ---------- Salary history: every cut-off received, newest first ---------- */
+function salaryHistory() {
+  const list = [];
+  for (const [k, m] of Object.entries(finance.months)) {
+    for (const [d, r] of Object.entries(m.pay || {})) {
+      if (!r?.at) continue;
+      const date = dayIn(k, Number(d));
+      list.push({ key: keyOf(date), date, amount: num(r.amount), at: r.at });
+    }
+  }
+  list.sort((a, b) => a.key.localeCompare(b.key));
+  // change vs the previous cut-off, and running total within each year
+  let ytd = 0, year = null;
+  list.forEach((p, i) => {
+    if (p.date.getFullYear() !== year) { year = p.date.getFullYear(); ytd = 0; }
+    ytd += p.amount; p.ytd = ytd;
+    p.change = i ? p.amount - list[i - 1].amount : null;
+  });
+  return list;
+}
+
+function renderSalaryHistory() {
+  const el = document.getElementById("salaryTable"), list = salaryHistory();
+  const yr = today().getFullYear(), thisYear = list.filter((p) => p.date.getFullYear() === yr);
+  const total = thisYear.reduce((a, p) => a + p.amount, 0);
+  document.getElementById("salarySub").textContent = thisYear.length
+    ? `${yr}: ${money(total)} from ${plural(thisYear.length, "cut-off")} · average ${money(Math.round(total / thisYear.length))} per cut-off`
+    : "Every payday you tick in the Finance tab, newest first";
+  if (!list.length) {
+    el.innerHTML = `<p class="viz-empty">No salary recorded yet. Enter the amount on a payday in the Finance tab and tick ✓.</p>`;
+    return;
+  }
+  const change = (c) => c == null ? { text: "—", cls: "flat" }
+    : c === 0 ? { text: "No change", cls: "flat" }
+    : { text: `${c > 0 ? "▲" : "▼"} ${money(Math.abs(c))}`, cls: c > 0 ? "up" : "down" };
+  Charts.table(el,
+    [{ label: "Cut-off" }, { label: "Received on" }, { label: "Amount", align: "right" },
+     { label: "vs previous", align: "right" }, { label: "Year to date", align: "right" }],
+    [...list].reverse().map((p) => [
+      p.date.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }),
+      new Date(p.at).toLocaleDateString([], { month: "short", day: "numeric" }),
+      { text: money(p.amount), cls: "strong" }, change(p.change), money(p.ytd),
+    ]));
+}
+
 /* ---------- Stats: money cards ---------- */
 function renderFinanceStats(start, end) {
+  renderSalaryHistory();
   // at least the last 6 months, or the whole selected range if it's longer
   const last = monthKey(end);
   let first = monthKey(start);

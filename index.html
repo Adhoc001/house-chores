@@ -9,7 +9,7 @@
     // apply the saved theme before the page draws (light unless dark was chosen)
     if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
   </script>
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <header class="topbar">
@@ -147,6 +147,13 @@
           <div id="moneyDonut" class="viz-body"></div>
         </article>
 
+        <article class="viz-card span-full fin-card">
+          <header class="viz-head">
+            <div><h3>💵 Salary history</h3><p id="salarySub" class="viz-sub"></p></div>
+          </header>
+          <div id="salaryTable" class="viz-body table-wrap"></div>
+        </article>
+
         <article class="viz-card">
           <header class="viz-head">
             <div><h3>📌 Others</h3><p class="viz-sub">All to-dos right now · not part of the completion rate</p></div>
@@ -256,10 +263,10 @@
     <button data-view="finance"><span>💰</span>Finance</button>
   </nav>
 
-  <script src="charts.js?v=21"></script>
-  <script src="firebase-config.js?v=21"></script>
-  <script src="backend.js?v=21"></script>
-  <script src="finance.js?v=21"></script>
-  <script src="app.js?v=21"></script>
+  <script src="charts.js?v=22"></script>
+  <script src="firebase-config.js?v=22"></script>
+  <script src="backend.js?v=22"></script>
+  <script src="finance.js?v=22"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
