@@ -1,5 +1,5 @@
 /* =========================================================
-   House Chores
+   Apartment-B3L13
    Data is saved through `Backend` (backend.js):
    Firebase when firebase-config.js is filled in, otherwise demo mode (this browser only).
    ========================================================= */
@@ -17,7 +17,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 /* ---------- State ---------- */
 // rooms:  [{ id, name, icon }]
-// chores: [{ id, room, name, icon, freq: "daily"|"weekly"|"once", day: 0-6, created: "YYYY-MM-DD" }]  ("once" = only on its created day)
+// chores: [{ id, room, name, icon, freq: "daily"|"weekly"|"once", day: 0-6, created: "YYYY-MM-DD" }]  ("once" = only on `date`, or its created day if no date)
 // log:    { "YYYY-MM-DD": { choreId: { by: 0|1, at: timestamp } } }
 // people: ["Me", "Wife"]
 // tasks:    "Others" to-dos [{ id, name, created, by, deadline|null, firstDeadline|null, extended, done:{by,at}|null }]
@@ -35,7 +35,7 @@ const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? "No room";
 
 /* ---------- Core logic ---------- */
 function isDue(c, date) {
-  if (c.freq === "once") return keyOf(date) === c.created;
+  if (c.freq === "once") return keyOf(date) === (c.date || c.created);
   return c.freq === "daily" || c.day === date.getDay();
 }
 function dueOn(date) {
@@ -749,7 +749,7 @@ function renderManage() {
     return `<li class="group-title"><span class="g-icon">${esc(r.icon || "🏠")}</span>${esc(r.name)}<span class="g-count">${inRoom.length} chore${inRoom.length === 1 ? "" : "s"}</span></li>` + inRoom.map((c) => `
     <li class="manage-item">
       <span>${esc(c.icon || "•")}</span>
-      <span class="name">${esc(c.name)}<small class="when">${c.freq === "daily" ? "Every day" : c.freq === "once" ? "Only on " + c.created : "Every " + DAY_NAMES[c.day]}</small></span>
+      <span class="name">${esc(c.name)}<small class="when">${c.freq === "daily" ? "Every day" : c.freq === "once" ? "Only on " + (c.date || c.created) : "Every " + DAY_NAMES[c.day]}</small></span>
       <button data-del="${c.id}">Delete</button>
     </li>`).join("");
   }).join("") || `<li class="empty">No chores yet</li>`;
@@ -783,6 +783,43 @@ function show(view) {
   window.scrollTo(0, 0);
 }
 
+/* ---------- Access: person 2 can only change Groceries & Others ----------
+   Person 1 (the first account that signed in) can change everything.
+   Person 2 can look at every screen, but any tap on something that changes data
+   outside Groceries and Others shows the "Access restricted" pop-up instead.
+   (firestore.rules enforces the same thing on the server.) */
+const canEditAll = () => me === 0;
+const LOCKED = [
+  "#choreList .chore",                                   // ticking chores off
+  "#view-chores button", "#view-chores input", "#view-chores select", "#view-chores textarea",   // Chores tab
+  "#projectForm", ".project-list button", ".project-list select", ".project-list input", ".project-list textarea",  // Projects
+].join(", ");
+const isLocked = (el) => !canEditAll() && el instanceof Element && !!el.closest(LOCKED);
+
+function showNotice() {
+  const m = document.getElementById("noticeModal");
+  if (!m.classList.contains("hidden")) return;
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  m.classList.remove("hidden");
+  document.getElementById("noticeOk").focus();
+}
+function hideNotice() { document.getElementById("noticeModal").classList.add("hidden"); }
+
+function bindAccess() {
+  // capture phase: runs before the normal handlers, so nothing changes
+  const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener("mousedown", (e) => { if (isLocked(e.target)) stop(e); }, true);   // no focus / no dropdown
+  document.addEventListener("click", (e) => { if (isLocked(e.target)) { stop(e); showNotice(); } }, true);
+  document.addEventListener("focusin", (e) => { if (isLocked(e.target)) { e.target.blur(); showNotice(); } }, true);
+  for (const type of ["submit", "change", "input"]) document.addEventListener(type, (e) => {
+    if (isLocked(e.target)) { stop(e); showNotice(); }
+  }, true);
+  const m = document.getElementById("noticeModal");
+  document.getElementById("noticeOk").onclick = hideNotice;
+  m.addEventListener("click", (e) => { if (e.target === m) hideNotice(); });   // tap outside the card
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideNotice(); });
+}
+
 /* ---------- Events ---------- */
 function bind() {
   document.querySelector(".tabbar").addEventListener("click", (e) => {
@@ -807,7 +844,7 @@ function bind() {
   avatar.onclick = (e) => { e.stopPropagation(); setPop(pop.classList.contains("hidden")); };
   document.addEventListener("click", (e) => { if (!e.target.closest("#userMenu")) setPop(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setPop(false); });
-  document.getElementById("signOutBtn").onclick = () => { setPop(false); if (confirm("Sign out of House Chores?")) Backend.signOut(); };
+  document.getElementById("signOutBtn").onclick = () => { setPop(false); if (confirm("Sign out of Apartment-B3L13?")) Backend.signOut(); };
 
   document.getElementById("choreList").addEventListener("click", (e) => {
     const li = e.target.closest(".chore"); if (li) toggle(li.dataset.id);
@@ -852,7 +889,12 @@ function bind() {
   }).observe(document.querySelector("main"));
 
   const freq = document.getElementById("newFreq");
-  freq.onchange = () => document.getElementById("newDay").classList.toggle("hidden", freq.value !== "weekly");
+  const dateIn = document.getElementById("newDate");
+  freq.onchange = () => {
+    document.getElementById("newDay").classList.toggle("hidden", freq.value !== "weekly");
+    dateIn.classList.toggle("hidden", freq.value !== "date");
+    dateIn.required = freq.value === "date";
+  };
   document.getElementById("addForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const name = document.getElementById("newName").value.trim(); if (!name) return;
@@ -861,6 +903,10 @@ function bind() {
     const c = { id: "c" + Date.now(), room, name, icon: document.getElementById("newIcon").value.trim() || "•",
       freq: freq.value, created: keyOf(today()) };
     if (c.freq === "weekly") c.day = Number(document.getElementById("newDay").value);
+    if (c.freq === "date") {               // one-time chore on a picked date
+      c.freq = "once"; c.date = dateIn.value;
+      if (c.date < c.created) c.created = c.date;   // past date: let history include it
+    }
     chores.push(c); Backend.saveConfig(); e.target.reset(); freq.onchange(); renderManage();
     document.getElementById("newRoom").value = room;   // keep same room selected for the next one
   });
@@ -976,6 +1022,7 @@ document.getElementById("themeBtn").onclick = () => {
 
 bind();
 bindExtraPanel();
+bindAccess();
 document.getElementById("signInBtn").onclick = () => Backend.signIn();
 document.getElementById("switchAccountBtn").onclick = () => Backend.signOut();
 document.getElementById("demoBanner").classList.toggle("hidden", Backend.mode !== "local");

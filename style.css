@@ -818,3 +818,17 @@ button.primary:active { box-shadow: var(--press-sm); }
 .cal-day { border-radius: 14px; }
 .progress-bar { height: 14px; }
 .chore .box, .task .box { border-radius: 9px; }
+
+/* =========================================================
+   "Access restricted" pop-up (second account)
+   ========================================================= */
+.modal {
+  position: fixed; inset: 0; z-index: 200; padding: 24px;
+  display: grid; place-items: center;
+  background: rgba(15, 19, 27, .45); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.modal-card { max-width: 340px; animation: modal-in .16s ease-out; }
+.modal-card .auth-logo { font-size: 2.4rem; }
+.modal-card p b { color: var(--text); }
+.modal-card .primary { width: 100%; }
+@keyframes modal-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }

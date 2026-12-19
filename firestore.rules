@@ -2,7 +2,12 @@ rules_version = '2';
 
 // Paste this into: Firebase console → Firestore Database → Rules → Publish
 // Replace the two emails with YOUR Google account emails (lowercase).
-// Only these two accounts can read or change anything. Everyone else is blocked.
+// Only these two accounts can open the app. Everyone else is blocked.
+//
+// Who can change what:
+//   - The OWNER (the first account that signed in, members[0]) can change everything.
+//   - The second account can view everything, but can only change
+//     Groceries and Others (plus its own "last online" heartbeat).
 //
 // Tip: you don't need to commit your real emails to GitHub — edit them
 // directly in the Firebase console and keep the placeholders here.
@@ -19,9 +24,35 @@ service cloud.firestore {
         ];
     }
 
-    // households/home and everything under it (households/home/days/...)
-    match /households/{path=**} {
-      allow read, write: if isHousehold();
+    function myEmail() { return request.auth.token.email.lower(); }
+
+    function isOwner(hid) {
+      return isHousehold()
+        && get(/databases/$(database)/documents/households/$(hid)).data.members[0] == myEmail();
+    }
+
+    match /households/{hid} {
+      allow read: if isHousehold();
+      // very first sign-in creates the household
+      allow create: if isHousehold() && !exists(/databases/$(database)/documents/households/$(hid));
+      // the owner can change rooms, chores and names; the second account may only
+      // join once (add itself to members and set its own name)
+      allow update: if isOwner(hid)
+        || (isHousehold()
+            && resource.data.members.size() < 2
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'people']));
+      allow delete: if false;
+
+      // both accounts: Groceries, Others, and the "last online" heartbeat
+      match /groceries/{id} { allow read, write: if isHousehold(); }
+      match /tasks/{id}     { allow read, write: if isHousehold(); }
+      match /presence/{id}  { allow read, write: if isHousehold(); }
+
+      // everything else (checked-off chores in days/, projects/): owner only
+      match /{col}/{id} {
+        allow read: if isHousehold();
+        allow write: if isOwner(hid);
+      }
     }
   }
 }

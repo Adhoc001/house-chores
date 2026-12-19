@@ -1,4 +1,4 @@
-# 🏠 House Chores
+# 🏠 Apartment-B3L13
 
 A shared house-chores checklist for two people. Check off chores by room, see who did what and when, look back through the history calendar, and see charts on the stats dashboard. Changes sync live between your phones, tablets and laptops through Firebase.
 
@@ -42,7 +42,8 @@ Until `firebase-config.js` is filled in, the site runs in **demo mode**: sample 
 - **The first person to sign in** creates the household, with the starter rooms and chores, and becomes person 1 (blue).
 - **The second person to sign in** becomes person 2 (pink).
 - Anyone else is blocked by the security rules.
-- Rename yourselves any time in **Chores → Names**.
+- Rename yourselves any time in **Chores → Names** (person 1 only).
+- **Person 1 can change everything. Person 2 can view everything but can only change Groceries and Others.** Anything else shows an "Access restricted" pop-up, and `firestore.rules` blocks it on the server too.
 
 ## Testing on your computer before publishing
 
