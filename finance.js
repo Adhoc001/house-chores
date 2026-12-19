@@ -35,8 +35,8 @@ const CATS = {
   home:      { icon: "🏠", label: "Home",             dir: "out", color: "#7a5cc7" },
   leisure:   { icon: "🎉", label: "Leisure",          dir: "out", color: "#0f7f7f" },
   other:     { icon: "📦", label: "Other",            dir: "out", color: "#6b7389" },
-  income:    { icon: "💰", label: "Other money in (bonus, 13th month…)", dir: "in" },
-  start:     { icon: "🏦", label: "Cash on hand / starting balance",     dir: "in" },
+  income:    { icon: "💰", label: "Bonus / other income", dir: "in" },
+  start:     { icon: "🏦", label: "Cash on hand",         dir: "in" },
 };
 const catOf = (x) => CATS[x.cat] || CATS.other;
 const isIn = (x) => catOf(x).dir === "in";
@@ -188,8 +188,8 @@ function renderFinanceBody() {
         <optgroup label="Money spent">${opt("out")}</optgroup>
         <optgroup label="Money in">${opt("in")}</optgroup>
       </select>
-      <input id="extraName" placeholder="What for? e.g. Meralco, Diapers" required />
-      <input id="extraAmt" class="amt-field" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" required />
+      <input id="extraName" placeholder="What for? e.g. Meralco" required />
+      <input id="extraAmt" class="amt-field" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₱ Amount" required />
       <input id="extraDate" type="date" value="${inMonth}" aria-label="Date" />
       <button type="submit" class="primary">Add</button>
     </form>

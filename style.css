@@ -933,3 +933,26 @@ button.primary:active { box-shadow: var(--press-sm); }
 :root:not([data-theme="dark"]) .dash-divider { border-top-color: #c9d1df; }
 .dash-divider h2 { margin: 0; font-size: 1.15rem; }
 .dash-divider p { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
+
+/* Finance "Add" form: a grid that always fits the screen
+   phone: category / what for / amount + date / Add (full width)
+   wider: everything on one row */
+.add-form.fin-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.fin-form > * { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; }
+.fin-form #extraCat, .fin-form #extraName, .fin-form .primary { grid-column: 1 / -1; }
+.fin-form .primary { align-self: stretch; }
+.add-form.fin-form .amt-field { width: 100%; }
+.fin-form input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
+@media (min-width: 760px) {
+  .add-form.fin-form { grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.1fr) auto; }
+  .fin-form #extraCat, .fin-form #extraName, .fin-form .primary { grid-column: auto; }
+}
+
+/* Payday and entry rows on small phones: smaller amount box so nothing overlaps */
+@media (max-width: 420px) {
+  .fin-row { gap: 8px; padding: 10px 12px; }
+  .fin-row .amt input { width: 92px; padding: 8px; }
+  .fin-row .amt-text { font-size: .9rem; }
+  .cat-row { grid-template-columns: minmax(90px, 38%) 1fr auto; }
+  .cat-pct { display: none; }
+}
