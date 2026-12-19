@@ -265,8 +265,8 @@ const CloudBackend = {
         listen("tasks", (l) => this.app.onTasks(l));
         listen("projects", (l) => this.app.onProjects(l));
         listen("groceries", (l) => this.app.onGroceries(l));
-        // finance is private to person 1 (the rules block person 2 from reading it)
-        if (index === 0) listen("finance", (l) => {
+        // finance: both can read (for Stats), only person 1 can change it
+        listen("finance", (l) => {
           const f = { config: { salary: 0, paydays: [15, 30], bills: [] }, months: {} };
           for (const { id, ...d } of l) {
             if (id === "config") f.config = { ...f.config, ...d };

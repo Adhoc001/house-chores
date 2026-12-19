@@ -43,7 +43,7 @@ Until `firebase-config.js` is filled in, the site runs in **demo mode**: sample 
 - **The second person to sign in** becomes person 2 (pink).
 - Anyone else is blocked by the security rules.
 - Rename yourselves any time in **Chores → Names** (person 1 only).
-- **Person 1 can change everything. Person 2 can view everything but can only change Groceries and Others.** Anything else shows an "Access restricted" pop-up, and `firestore.rules` blocks it on the server too.
+- **Person 1 can change everything. Person 2 can view everything (including the money charts on Stats) but can only change Groceries and Others, and can't open the Finance tab.** Anything else shows an "Access restricted" pop-up, and `firestore.rules` blocks it on the server too.
 
 ## Testing on your computer before publishing
 

@@ -1,7 +1,7 @@
 /* =========================================================
    Finance — salary (paid on the 15th and 30th) and monthly bills
-   Private to person 1: the tab and the Stats cards are hidden for person 2,
-   and firestore.rules blocks person 2 from reading it.
+   Person 2 sees the money cards on Stats, but can't open the Finance tab or change anything
+   (firestore.rules only lets person 1 write it).
 
    Firestore layout:
      households/home/finance/config   { salary, paydays:[15,30], bills:[{ id, name, icon, amount, day, since:"YYYY-MM" }] }
@@ -250,7 +250,6 @@ function bindFinance() {
 
 /* ---------- Stats: money cards ---------- */
 function renderFinanceStats(start, end) {
-  if (!canEditAll()) return;
   // at least the last 6 months, or the whole selected range if it's longer
   const last = monthKey(end);
   let first = monthKey(start);

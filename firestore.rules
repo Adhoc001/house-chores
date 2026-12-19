@@ -6,9 +6,8 @@ rules_version = '2';
 //
 // Who can change what:
 //   - The OWNER (the first account that signed in, members[0]) can change everything.
-//   - The second account can view everything except Finance, but can only change
-//     Groceries and Others (plus its own "last online" heartbeat).
-//   - Finance (salary & bills) is private: only the owner can read or change it.
+//   - The second account can view everything (including the money charts on Stats),
+//     but can only change Groceries and Others (plus its own "last online" heartbeat).
 //
 // Tip: you don't need to commit your real emails to GitHub — edit them
 // directly in the Firebase console and keep the placeholders here.
@@ -49,12 +48,9 @@ service cloud.firestore {
       match /tasks/{id}     { allow read, write: if isHousehold(); }
       match /presence/{id}  { allow read, write: if isHousehold(); }
 
-      // Finance: owner only, read and write
-      match /finance/{id}   { allow read, write: if isOwner(hid); }
-
-      // everything else (checked-off chores in days/, projects/): both can read, owner writes
+      // everything else (checked-off chores in days/, projects/, finance/): both can read, owner writes
       match /{col}/{id} {
-        allow read: if isHousehold() && col != 'finance';
+        allow read: if isHousehold();
         allow write: if isOwner(hid);
       }
     }

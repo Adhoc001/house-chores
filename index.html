@@ -9,7 +9,7 @@
     // apply the saved theme before the page draws (light unless dark was chosen)
     if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
   </script>
-  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
   <header class="topbar">
@@ -132,7 +132,7 @@
           <div id="rateChart" class="viz-body"></div>
         </article>
 
-        <article class="viz-card span-2 fin-card hidden">
+        <article class="viz-card span-2 fin-card">
           <header class="viz-head">
             <div><h3>💰 Money in vs out</h3><p id="moneySub" class="viz-sub"></p></div>
             <button class="viz-toggle" data-target="moneyChart">Table</button>
@@ -140,7 +140,7 @@
           <div id="moneyChart" class="viz-body"></div>
         </article>
 
-        <article class="viz-card fin-card hidden">
+        <article class="viz-card fin-card">
           <header class="viz-head">
             <div><h3>💰 This month</h3><p id="moneyMonthSub" class="viz-sub"></p></div>
           </header>
@@ -253,13 +253,13 @@
     <button data-view="history"><span>📅</span>History</button>
     <button data-view="stats"><span>📊</span>Stats</button>
     <button data-view="chores"><span>⚙️</span>Chores</button>
-    <button data-view="finance" class="hidden"><span>💰</span>Finance</button>
+    <button data-view="finance"><span>💰</span>Finance</button>
   </nav>
 
-  <script src="charts.js?v=19"></script>
-  <script src="firebase-config.js?v=19"></script>
-  <script src="backend.js?v=19"></script>
-  <script src="finance.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="charts.js?v=20"></script>
+  <script src="firebase-config.js?v=20"></script>
+  <script src="backend.js?v=20"></script>
+  <script src="finance.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

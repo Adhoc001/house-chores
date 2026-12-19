@@ -781,22 +781,26 @@ const LOCKED = [
   "#choreList .chore",                                   // ticking chores off
   "#view-chores button", "#view-chores input", "#view-chores select", "#view-chores textarea",   // Chores tab
   "#projectForm", ".project-list button", ".project-list select", ".project-list input", ".project-list textarea",  // Projects
+  '.tabbar [data-view="finance"]',                       // Finance tab: can't open it at all
 ].join(", ");
 const isLocked = (el) => !canEditAll() && el instanceof Element && !!el.closest(LOCKED);
 
-function showNotice() {
+const NOTICE_TEXT = "You can only add or update items in <b>Groceries</b> and <b>Others</b>. All other sections are view-only.";
+const NOTICE_FINANCE = "You can only add or update items in <b>Groceries</b> and <b>Others</b>. The Finance section is restricted to the account owner.";
+function showNotice(el) {
   const m = document.getElementById("noticeModal");
   if (!m.classList.contains("hidden")) return;
+  document.getElementById("noticeText").innerHTML = el?.closest?.('[data-view="finance"]') ? NOTICE_FINANCE : NOTICE_TEXT;
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   m.classList.remove("hidden");
   document.getElementById("noticeOk").focus();
 }
-// Finance is private to person 1: hide its tab and Stats cards for person 2
+// Both people see the Finance tab and the money cards on Stats;
+// person 2 gets the pop-up instead of opening the Finance tab
 function applyAccess() {
-  const owner = canEditAll();
-  document.querySelector('.tabbar [data-view="finance"]').classList.toggle("hidden", !owner);
-  document.querySelectorAll(".fin-card").forEach((c) => c.classList.toggle("hidden", !owner));
-  if (!owner && document.getElementById("view-finance").classList.contains("active")) show("today");
+  document.querySelector('.tabbar [data-view="finance"]').classList.remove("hidden");
+  document.querySelectorAll(".fin-card").forEach((c) => c.classList.remove("hidden"));
+  if (!canEditAll() && document.getElementById("view-finance").classList.contains("active")) show("today");
 }
 function hideNotice() { document.getElementById("noticeModal").classList.add("hidden"); }
 
@@ -804,7 +808,7 @@ function bindAccess() {
   // capture phase: runs before the normal handlers, so nothing changes
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
   document.addEventListener("mousedown", (e) => { if (isLocked(e.target)) stop(e); }, true);   // no focus / no dropdown
-  document.addEventListener("click", (e) => { if (isLocked(e.target)) { stop(e); showNotice(); } }, true);
+  document.addEventListener("click", (e) => { if (isLocked(e.target)) { stop(e); showNotice(e.target); } }, true);
   document.addEventListener("focusin", (e) => { if (isLocked(e.target)) { e.target.blur(); showNotice(); } }, true);
   for (const type of ["submit", "change", "input"]) document.addEventListener(type, (e) => {
     if (isLocked(e.target)) { stop(e); showNotice(); }
