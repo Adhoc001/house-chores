@@ -76,6 +76,7 @@ function streak(chore) {
 /* ---------- Render: who is using this device ---------- */
 let myEmail = "";
 function renderWho() {
+  applyAccess();
   const el = document.getElementById("whoToggle");
   if (Backend.mode === "cloud") {
     // minimal: just a round initial; tap it for name, email, sync state and Sign out
@@ -707,6 +708,9 @@ function renderStats() {
     [{ label: "Chore" }, { label: "Room" }, { label: "Done", align: "right" }, { label: "Scheduled", align: "right" },
      { label: "Rate" }, { label: "Streak", align: "right" }],
     rows);
+
+  // 6. Money (person 1 only)
+  renderFinanceStats(start, end);
 }
 
 function drawOrTable(id, draw, columns, rows) {
@@ -763,7 +767,7 @@ function renderManage() {
 function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
-  ({ today: renderToday, history: renderHistory, stats: renderStats, chores: renderManage })[view]();
+  ({ today: renderToday, history: renderHistory, stats: renderStats, chores: renderManage, finance: renderFinance })[view]();
   window.scrollTo(0, 0);
 }
 
@@ -786,6 +790,13 @@ function showNotice() {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   m.classList.remove("hidden");
   document.getElementById("noticeOk").focus();
+}
+// Finance is private to person 1: hide its tab and Stats cards for person 2
+function applyAccess() {
+  const owner = canEditAll();
+  document.querySelector('.tabbar [data-view="finance"]').classList.toggle("hidden", !owner);
+  document.querySelectorAll(".fin-card").forEach((c) => c.classList.toggle("hidden", !owner));
+  if (!owner && document.getElementById("view-finance").classList.contains("active")) show("today");
 }
 function hideNotice() { document.getElementById("noticeModal").classList.add("hidden"); }
 
@@ -941,7 +952,7 @@ const currentView = () => document.querySelector(".view.active")?.id.replace("vi
 function rerender({ config = false } = {}) {
   const v = currentView();
   if (v === "chores" && !config) return;           // don't disturb the forms when only check-offs changed
-  ({ today: renderToday, history: renderHistory, stats: renderStats, chores: renderManage }[v] || renderToday)();
+  ({ today: renderToday, history: renderHistory, stats: renderStats, chores: renderManage, finance: renderFinance }[v] || renderToday)();
 }
 
 function showAuth(state, detail) {
@@ -969,6 +980,7 @@ const App = {
   onProjects(l) { projects = l; if (!firstData) rerender(); },
   onGroceries(l) { groceries = l; if (!firstData) rerender(); },
   onLog(l) { log = l; if (!firstData) rerender(); },
+  onFinance(f) { finance = f; if (!firstData) rerender(); },
   onUser(u) {
     me = u.index; myEmail = u.email || ""; renderWho(); renderPresence();
     if (firstData) { firstData = false; showAuth("ready"); rerender({ config: true }); }
@@ -1007,6 +1019,7 @@ document.getElementById("themeBtn").onclick = () => {
 bind();
 bindExtraPanel();
 bindAccess();
+bindFinance();
 document.getElementById("signInBtn").onclick = () => Backend.signIn();
 document.getElementById("switchAccountBtn").onclick = () => Backend.signOut();
 document.getElementById("demoBanner").classList.toggle("hidden", Backend.mode !== "local");

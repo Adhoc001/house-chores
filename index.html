@@ -9,7 +9,7 @@
     // apply the saved theme before the page draws (light unless dark was chosen)
     if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
   </script>
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body>
   <header class="topbar">
@@ -132,6 +132,21 @@
           <div id="rateChart" class="viz-body"></div>
         </article>
 
+        <article class="viz-card span-2 fin-card hidden">
+          <header class="viz-head">
+            <div><h3>💰 Money in vs out</h3><p id="moneySub" class="viz-sub"></p></div>
+            <button class="viz-toggle" data-target="moneyChart">Table</button>
+          </header>
+          <div id="moneyChart" class="viz-body"></div>
+        </article>
+
+        <article class="viz-card fin-card hidden">
+          <header class="viz-head">
+            <div><h3>💰 This month</h3><p id="moneyMonthSub" class="viz-sub"></p></div>
+          </header>
+          <div id="moneyDonut" class="viz-body"></div>
+        </article>
+
         <article class="viz-card">
           <header class="viz-head">
             <div><h3>📌 Others</h3><p class="viz-sub">All to-dos right now · not part of the completion rate</p></div>
@@ -161,6 +176,21 @@
           <div id="choreTable" class="viz-body table-wrap"></div>
         </article>
       </div>
+    </section>
+
+    <!-- FINANCE (person 1 only) -->
+    <section id="view-finance" class="view">
+      <div class="day-nav">
+        <button class="icon-btn" id="prevFinMonth" aria-label="Previous month">‹</button>
+        <div class="day-title">
+          <div id="finMonthLabel" class="day-label"></div>
+          <div id="finMonthSub" class="day-sub"></div>
+        </div>
+        <button class="icon-btn" id="nextFinMonth" aria-label="Next month">›</button>
+      </div>
+      <div id="finSummary" class="kpi-row fin-kpis"></div>
+      <div id="finBody" class="extra-panel"></div>
+      <button id="finToday" class="link-btn hidden">↩ Back to this month</button>
     </section>
 
     <!-- MANAGE CHORES -->
@@ -223,11 +253,13 @@
     <button data-view="history"><span>📅</span>History</button>
     <button data-view="stats"><span>📊</span>Stats</button>
     <button data-view="chores"><span>⚙️</span>Chores</button>
+    <button data-view="finance" class="hidden"><span>💰</span>Finance</button>
   </nav>
 
-  <script src="charts.js?v=18"></script>
-  <script src="firebase-config.js?v=18"></script>
-  <script src="backend.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="charts.js?v=19"></script>
+  <script src="firebase-config.js?v=19"></script>
+  <script src="backend.js?v=19"></script>
+  <script src="finance.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

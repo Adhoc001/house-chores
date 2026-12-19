@@ -10,6 +10,7 @@
      households/home/groceries/{id}  { name, qty, created, by, bought:{by,at}|null }
      households/home/projects/{id}   { name, started, status: planned|progress|hold|done, doneOn, notes, created, by }
      households/home/presence/0|1    { at: serverTimestamp, active: bool }   (last time each person had the site open)
+     households/home/finance/config|YYYY-MM   salary & bills (person 1 only — see finance.js)
 
    The app (app.js) owns the in-memory state (rooms, chores, people, log).
    It updates that state first (instant UI) and then asks the backend to save.
@@ -99,6 +100,7 @@ const LocalBackend = {
     app.onTasks(Store.get("tasks", []));
     app.onProjects(Store.get("projects", []));
     app.onGroceries(Store.get("groceries", []));
+    app.onFinance(Store.get("finance", { config: { salary: 0, paydays: [15, 30], bills: [] }, months: {} }));
     app.onUser({ index: Store.get("me", 0) });
     this.saveConfig(); this.setEntry();
   },
@@ -112,6 +114,7 @@ const LocalBackend = {
   saveGrocery() { Store.set("groceries", groceries); },
   deleteGrocery() { Store.set("groceries", groceries); },
   deleteProject() { Store.set("projects", projects); },
+  saveFinance() { Store.set("finance", finance); },
   resetDemo() { const d = demoData(); rooms = d.rooms; chores = d.chores; log = d.log; people = ["Me", "Wife"]; tasks = []; projects = []; groceries = [];
     this.saveConfig(); this.setEntry(); this.saveTask(); this.saveProject(); this.saveGrocery(); },
 };
@@ -262,6 +265,15 @@ const CloudBackend = {
         listen("tasks", (l) => this.app.onTasks(l));
         listen("projects", (l) => this.app.onProjects(l));
         listen("groceries", (l) => this.app.onGroceries(l));
+        // finance is private to person 1 (the rules block person 2 from reading it)
+        if (index === 0) listen("finance", (l) => {
+          const f = { config: { salary: 0, paydays: [15, 30], bills: [] }, months: {} };
+          for (const { id, ...d } of l) {
+            if (id === "config") f.config = { ...f.config, ...d };
+            else f.months[id] = d;
+          }
+          this.app.onFinance(f);
+        });
         this.unsubs.push(onSnapshot(this.fs.collection(this.hh, "days"), { includeMetadataChanges: true }, (qs) => {
           const l = {};
           qs.forEach((d) => { const v = d.data(); if (Object.keys(v).length) l[d.id] = v; });
@@ -281,6 +293,7 @@ const CloudBackend = {
   deleteProject(id) { return this.removeDoc("projects", id); },
   saveGrocery(g) { return this.saveDoc("groceries", g); },
   deleteGrocery(id) { return this.removeDoc("groceries", id); },
+  saveFinance(key, data) { return this.saveDoc("finance", { id: key, ...data }); },
   saveDoc(col, item) {
     const { id, ...data } = item;
     return this.fs.setDoc(this.fs.doc(this.hh, col, id), data).catch((e) => this.app.onAuthState("error", e.message));

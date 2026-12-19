@@ -845,3 +845,34 @@ button.primary:active { box-shadow: var(--press-sm); }
   background: #d3dae6 !important;
 }
 .meter-track { height: 12px; }
+
+/* =========================================================
+   Finance tab
+   ========================================================= */
+#view-finance .day-nav { max-width: 860px; margin-left: auto; margin-right: auto; }
+.fin-kpis { max-width: 860px; margin-left: auto; margin-right: auto; }
+.fin-row { align-items: center; }
+.fin-row.paid { border-left-color: var(--full); }
+.fin-row.paid .box { background: var(--full); border-color: var(--full); color: #fff; box-shadow: var(--raise-sm); }
+.fin-row.paid .name { color: var(--muted); }
+.due.ok { color: var(--full); font-weight: 600; }
+.fin-row .amt {
+  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+  font-weight: 700; color: var(--muted);
+}
+.fin-row .amt input, .add-form .amt-field {
+  width: 110px; font: inherit; font-size: 1rem; font-weight: 700; text-align: right;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--field); color: var(--text); box-shadow: var(--press-sm);
+}
+.add-form .amt-field { text-align: left; }
+.fin-row .amt-text { font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.fin-grow { flex: 1 1 220px; }
+.fin-grow input { font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); }
+#extraName, #billName { flex: 1 1 200px; min-width: 0; }
+.fin-start { background: var(--banner-bg); color: var(--banner-text); padding: 10px 12px; border-radius: 10px; }
+
+/* 5 tabs on a phone: tighter buttons */
+@media (max-width: 639px) {
+  .tabbar button { flex: 1; min-width: 0; padding: 4px 2px; }
+}
