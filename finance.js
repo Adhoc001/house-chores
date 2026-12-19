@@ -318,12 +318,14 @@ function renderSalaryHistory() {
 }
 
 /* ---------- Stats: money cards ---------- */
-function renderFinanceStats(start, end) {
+function renderFinanceStats() {
   renderSalaryHistory();
-  // at least the last 6 months, or the whole selected range if it's longer
-  const last = monthKey(end);
-  let first = monthKey(start);
-  if (first > addMonths(last, -5)) first = addMonths(last, -5);
+  // not tied to the Stats filters: from the first month with money recorded (at least 3, at most 12 months) up to this month
+  const last = monthKey(today());
+  const recorded = Object.keys(finance.months).filter((k) => k <= last).sort();
+  let first = recorded[0] || last;
+  if (first > addMonths(last, -2)) first = addMonths(last, -2);
+  if (first < addMonths(last, -11)) first = addMonths(last, -11);
   const months = [];
   for (let k = first; k <= last; k = addMonths(k, 1)) months.push(k);
   const tots = months.map(monthTotals);

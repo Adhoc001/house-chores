@@ -9,7 +9,7 @@
     // apply the saved theme before the page draws (light unless dark was chosen)
     if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
   </script>
-  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="style.css?v=24" />
 </head>
 <body>
   <header class="topbar">
@@ -132,28 +132,6 @@
           <div id="rateChart" class="viz-body"></div>
         </article>
 
-        <article class="viz-card span-2 fin-card">
-          <header class="viz-head">
-            <div><h3>💰 Money in vs out</h3><p id="moneySub" class="viz-sub"></p></div>
-            <button class="viz-toggle" data-target="moneyChart">Table</button>
-          </header>
-          <div id="moneyChart" class="viz-body"></div>
-        </article>
-
-        <article class="viz-card fin-card">
-          <header class="viz-head">
-            <div><h3>💰 This month</h3><p id="moneyMonthSub" class="viz-sub"></p></div>
-          </header>
-          <div id="moneyDonut" class="viz-body"></div>
-        </article>
-
-        <article class="viz-card span-full fin-card">
-          <header class="viz-head">
-            <div><h3>💵 Salary history</h3><p id="salarySub" class="viz-sub"></p></div>
-          </header>
-          <div id="salaryTable" class="viz-body table-wrap"></div>
-        </article>
-
         <article class="viz-card">
           <header class="viz-head">
             <div><h3>📌 Others</h3><p class="viz-sub">All to-dos right now · not part of the completion rate</p></div>
@@ -181,6 +159,34 @@
             <div><h3>Chore breakdown</h3><p class="viz-sub">Every chore in the selected range</p></div>
           </header>
           <div id="choreTable" class="viz-body table-wrap"></div>
+        </article>
+
+        <!-- Finance: separate from the chore filters above -->
+        <div class="dash-divider span-full fin-card">
+          <h2>💰 Finance</h2>
+          <p>Not affected by the date range and room filters above</p>
+        </div>
+
+        <article class="viz-card span-2 fin-card">
+          <header class="viz-head">
+            <div><h3>💰 Money in vs out</h3><p id="moneySub" class="viz-sub"></p></div>
+            <button class="viz-toggle" data-target="moneyChart">Table</button>
+          </header>
+          <div id="moneyChart" class="viz-body"></div>
+        </article>
+
+        <article class="viz-card fin-card">
+          <header class="viz-head">
+            <div><h3>💰 This month</h3><p id="moneyMonthSub" class="viz-sub"></p></div>
+          </header>
+          <div id="moneyDonut" class="viz-body"></div>
+        </article>
+
+        <article class="viz-card span-full fin-card">
+          <header class="viz-head">
+            <div><h3>💵 Salary history</h3><p id="salarySub" class="viz-sub"></p></div>
+          </header>
+          <div id="salaryTable" class="viz-body table-wrap"></div>
         </article>
       </div>
     </section>
@@ -263,10 +269,10 @@
     <button data-view="finance"><span>💰</span>Finance</button>
   </nav>
 
-  <script src="charts.js?v=23"></script>
-  <script src="firebase-config.js?v=23"></script>
-  <script src="backend.js?v=23"></script>
-  <script src="finance.js?v=23"></script>
-  <script src="app.js?v=23"></script>
+  <script src="charts.js?v=24"></script>
+  <script src="firebase-config.js?v=24"></script>
+  <script src="backend.js?v=24"></script>
+  <script src="finance.js?v=24"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

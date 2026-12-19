@@ -710,7 +710,7 @@ function renderStats() {
     rows);
 
   // 6. Money (person 1 only)
-  renderFinanceStats(start, end);
+  renderFinanceStats();
 }
 
 function drawOrTable(id, draw, columns, rows) {

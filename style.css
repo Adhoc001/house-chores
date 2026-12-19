@@ -927,3 +927,9 @@ button.primary:active { box-shadow: var(--press-sm); }
 .cat-bar span { display: block; height: 100%; border-radius: 999px; }
 .cat-amt { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .cat-pct { color: var(--muted); font-size: .8rem; text-align: right; }
+
+/* Stats: line that separates the Finance cards from the chore stats */
+.dash-divider { margin-top: 18px; padding-top: 18px; border-top: 2px solid var(--line); }
+:root:not([data-theme="dark"]) .dash-divider { border-top-color: #c9d1df; }
+.dash-divider h2 { margin: 0; font-size: 1.15rem; }
+.dash-divider p { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
