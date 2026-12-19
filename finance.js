@@ -97,7 +97,7 @@ function renderFinance() {
   keepTyping(document.getElementById("finBody"), renderFinanceBody);
 }
 
-function finRow({ key, icon, name, meta, amount, paid, late, removed }) {
+function finRow({ key, icon, name, meta, amount, hint, paid, late, removed }) {
   const id = "amt-" + key.replace(":", "-");
   return `<li class="task fin-row ${paid ? "paid" : ""} ${late ? "late" : ""}" data-fin="${key}">
     <button class="box" data-fact="toggle" aria-label="${paid ? "Mark not paid" : "Mark paid"}">${paid ? "✓" : ""}</button>
@@ -106,7 +106,7 @@ function finRow({ key, icon, name, meta, amount, paid, late, removed }) {
       <div class="meta">${meta}</div>
     </div>
     <label class="amt"><span>₱</span><input id="${id}" type="number" inputmode="decimal" min="0" step="0.01"
-      value="${amount == null || amount === "" ? "" : amount}" placeholder="0" data-famt="${key}" aria-label="Amount for ${esc(name)}" /></label>
+      value="${amount == null || amount === "" ? "" : amount}" placeholder="${hint ? esc(String(hint)) : "Amount"}" data-famt="${key}" aria-label="Amount for ${esc(name)}" /></label>
   </li>`;
 }
 
@@ -117,7 +117,7 @@ function renderFinanceBody() {
   const pays = cfg.paydays.map((d) => {
     const date = dayIn(k, d), r = m.pay[d], got = !!r?.at;
     return finRow({ key: `pay:${d}`, icon: "💵", name: `${ordinal(date.getDate())} payday`, paid: got,
-      amount: r?.amount ?? (cfg.salary || ""),
+      amount: r?.amount ?? "", hint: cfg.salary || "",
       meta: got ? `<span class="due ok">✓ Received ${fmtAt(r.at)}</span>` : whenText(keyOf(date)) });
   }).join("");
 
@@ -125,7 +125,7 @@ function renderFinanceBody() {
     const dk = keyOf(dayIn(k, b.day)), paid = !!b.rec?.at;
     const late = !paid && dk < keyOf(today());
     return finRow({ key: `bill:${b.id}`, icon: b.icon || "🧾", name: b.name, paid, late, removed: b.removed,
-      amount: b.rec?.amount ?? b.amount ?? "",
+      amount: b.rec?.amount ?? "", hint: b.amount || "",
       meta: paid ? `<span class="due ok">✓ Paid ${fmtAt(b.rec.at)}</span> · due ${fmtKey(dk)}` : `Due ${whenText(dk, { late: true })}` });
   }).join("");
 
@@ -147,7 +147,7 @@ function renderFinanceBody() {
 
   document.getElementById("finBody").innerHTML = `
     ${setUp ? "" : `<p class="panel-hint fin-start">Start by entering your salary and your monthly bills in <b>Setup</b> at the bottom.</p>`}
-    <p class="panel-hint">Tick a payday when the salary arrives and a bill when it's paid. Change the amount if it's different this month.</p>
+    <p class="panel-hint">Type the amount you actually got (or paid), then tick ✓. You can fix an amount any time, even after ticking. A faded number is just your usual amount.</p>
 
     <h2 class="section-title">💵 Salary · ${money(monthTotals(k).received)} received</h2>
     <ul class="task-list">${pays}</ul>
@@ -166,7 +166,7 @@ function renderFinanceBody() {
 
     <h2 class="section-title">⚙️ Setup</h2>
     <form id="salaryForm" class="add-form">
-      <label class="date-field fin-grow"><span>Salary per payday (15th &amp; 30th)</span>
+      <label class="date-field fin-grow"><span>Usual salary per cut-off (optional, used as an estimate until you enter the real amount)</span>
         <input id="salaryAmt" type="number" inputmode="decimal" min="0" step="0.01" value="${cfg.salary || ""}" placeholder="e.g. 25000" /></label>
       <button type="submit" class="primary">Save</button>
     </form>
@@ -185,26 +185,42 @@ function bindFinance() {
   const view = document.getElementById("view-finance");
   const saveMonth = () => { renderFinance(); Backend.saveFinance(finMonth, getMonth(finMonth)); };
   const saveConfig = () => { renderFinance(); Backend.saveFinance("config", finance.config); };
-  const amountOf = (v) => (v === "" || v == null ? null : Math.max(0, Number(v)));
+  const amountOf = (v) => (v === "" || v == null || isNaN(Number(v)) ? null : Math.max(0, Number(v)));
+  let pending = null;                            // an amount typed but not saved yet
+  const flush = () => { if (!pending) return; clearTimeout(pending.t); const f = pending.f; pending = null; f(); };
+  const askAmount = (input) => {                 // nothing typed and no usual amount: point at the box
+    const el = document.getElementById(input.id) || input;
+    el.classList.add("need"); el.placeholder = "Enter amount"; el.focus();
+  };
 
-  document.getElementById("prevFinMonth").onclick = () => { finMonth = addMonths(finMonth, -1); renderFinance(); };
-  document.getElementById("nextFinMonth").onclick = () => { finMonth = addMonths(finMonth, 1); renderFinance(); };
-  document.getElementById("finToday").onclick = () => { finMonth = monthKey(today()); renderFinance(); };
+  document.getElementById("prevFinMonth").onclick = () => { flush(); finMonth = addMonths(finMonth, -1); renderFinance(); };
+  document.getElementById("nextFinMonth").onclick = () => { flush(); finMonth = addMonths(finMonth, 1); renderFinance(); };
+  document.getElementById("finToday").onclick = () => { flush(); finMonth = monthKey(today()); renderFinance(); };
 
   view.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-fact]"); if (!b) return;
     const m = getMonth(finMonth);
     if (b.dataset.fact === "toggle") {
       const li = b.closest("[data-fin]"), [type, id] = li.dataset.fin.split(":");
-      const typed = amountOf(li.querySelector("input[data-famt]").value);
+      const input = li.querySelector("input[data-famt]"), typed = amountOf(input.value);
+      flush();                                         // save any amount typed just before this tap
       if (type === "pay") {
         const r = m.pay[id];
-        m.pay[id] = r?.at ? { amount: r.amount, at: null } : { amount: typed ?? finance.config.salary, at: Date.now() };
+        if (r?.at) m.pay[id] = { amount: typed ?? r.amount, at: null };
+        else {
+          const amount = typed ?? (finance.config.salary || null);
+          if (amount == null) return askAmount(input);
+          m.pay[id] = { amount, at: Date.now() };
+        }
       } else {
         const bill = billsFor(finMonth).find((x) => x.id === id); if (!bill) return;
         const r = m.bills[id];
-        m.bills[id] = r?.at ? { ...r, at: null }
-          : { amount: typed ?? num(bill.amount), at: Date.now(), name: bill.name, icon: bill.icon || "🧾", day: bill.day };
+        if (r?.at) m.bills[id] = { ...r, amount: typed ?? r.amount, at: null };
+        else {
+          const amount = typed ?? (num(bill.amount) || null);
+          if (amount == null) return askAmount(input);
+          m.bills[id] = { amount, at: Date.now(), name: bill.name, icon: bill.icon || "🧾", day: bill.day };
+        }
       }
       saveMonth();
     } else if (b.dataset.fact === "delextra") {
@@ -221,13 +237,24 @@ function bindFinance() {
   // amount typed on a payday / bill row (saved when you leave the field or press Enter)
   view.addEventListener("change", (e) => {
     const key = e.target.dataset.famt; if (!key) return;
-    const [type, id] = key.split(":"), m = getMonth(finMonth), amount = amountOf(e.target.value);
-    if (type === "pay") m.pay[id] = { amount, at: m.pay[id]?.at ?? null };
-    else {
-      const bill = billsFor(finMonth).find((x) => x.id === id); if (!bill) return;
-      m.bills[id] = { ...(m.bills[id] || { at: null }), amount, name: bill.name, icon: bill.icon || "🧾", day: bill.day };
-    }
-    saveMonth();
+    const k = finMonth, [type, id] = key.split(":"), amount = amountOf(e.target.value);
+    e.target.classList.remove("need");
+    flush();
+    const f = () => {
+      const m = getMonth(k);
+      if (type === "pay") m.pay[id] = { amount, at: m.pay[id]?.at ?? null };
+      else {
+        const bill = billsFor(k).find((x) => x.id === id); if (!bill) return;
+        m.bills[id] = { ...(m.bills[id] || { at: null }), amount, name: bill.name, icon: bill.icon || "🧾", day: bill.day };
+      }
+      if (k === finMonth) renderFinance();
+      Backend.saveFinance(k, m);
+    };
+    pending = { f, t: setTimeout(flush, 350) };
+  });
+  // Enter in an amount box saves it
+  view.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.dataset.famt) { e.preventDefault(); e.target.blur(); }
   });
 
   view.addEventListener("submit", (e) => {
