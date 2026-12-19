@@ -199,12 +199,12 @@ function renderRoomGrid(entries) {
 
 /* ---------- Others & Projects (not scheduled, so kept out of the completion rate) ---------- */
 const STATUS = {
-  planned: { label: "Planned", color: "#8f97a9" },
-  progress: { label: "In progress", color: "#1a9e9e" },
-  hold: { label: "On hold", color: "#f08c2e" },
-  done: { label: "Done", color: "#2fb36b" },
+  planned: { label: "Planned", color: "#6b7389" },
+  progress: { label: "In progress", color: "#0f7f7f" },
+  hold: { label: "On hold", color: "#c25e00" },
+  done: { label: "Done", color: "#1f8a4c" },
 };
-const TASK_COLORS = { done: "#2fb36b", open: "#8f97a9", overdue: "#ff6b6b" };
+const TASK_COLORS = { done: "#1f8a4c", open: "#6b7389", overdue: "#d92d2d" };
 const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
 const fmtKey = (k) => fromKey(k).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -672,11 +672,6 @@ function renderStats() {
     [{ label: mode === "day" ? "Date" : mode === "week" ? "Week" : "Month" }, { label: "Done", align: "right" }, { label: "Scheduled", align: "right" }, { label: "Rate", align: "right" }],
     buckets.map((b, i) => [titles[i], String(b.done), String(b.due), b.due ? pct(b.done / b.due) : "—"]));
 
-  // 2. Who did the chores (part-to-whole)
-  Charts.donut(document.getElementById("splitChart"),
-    people.map((p, i) => ({ name: p, value: tot.by[i], color: VIZ.person[i] })),
-    { format: (v) => v.toLocaleString(), centerLabel: "chores done" });
-
   // 2b. Others & Projects — their own donuts, never part of the completion rate
   const open = tasks.filter((t) => !t.done);
   Charts.donut(document.getElementById("othersChart"), [
@@ -701,27 +696,16 @@ function renderStats() {
     [{ label: roomSel ? "Chore" : "Room" }, { label: "Done", align: "right" }, { label: "Scheduled", align: "right" }, { label: "Rate", align: "right" }],
     meterRows.map((r) => [r.name, String(r.done), String(r.due), r.value == null ? "—" : pct(r.value)]));
 
-  // 4. Chores completed per person over time
-  document.getElementById("peopleSub").textContent = `Chores checked off ${per}`;
-  drawOrTable("peopleChart",
-    (el) => Charts.line(el, {
-      labels, tipTitles: titles, ariaLabel: "Chores completed per person over time", integer: true, yFormat: (v) => String(Math.round(v)),
-      series: people.map((p, i) => ({ name: p, color: VIZ.person[i], values: buckets.map((b) => b.by[i]) })),
-    }),
-    [{ label: mode === "day" ? "Date" : mode === "week" ? "Week" : "Month" }, ...people.map((p) => ({ label: p, align: "right" })), { label: "Total", align: "right" }],
-    buckets.map((b, i) => [titles[i], String(b.by[0]), String(b.by[1]), String(b.done)]));
-
   // 5. Chore breakdown table
   const rows = rooms.flatMap((r) => chores.filter((c) => c.room === r.id && perChore[c.id]).map((c) => {
     const s = perChore[c.id], v = s.due ? s.done / s.due : 0, st = streak(c);
     return [`${c.icon || ""} ${c.name}`, r.name, String(s.done), String(s.due),
       { text: pct(v), meter: v, color: VIZ.house, track: VIZ.houseTrack },
-      { text: String(s.by[0]), swatch: VIZ.person[0] }, { text: String(s.by[1]), swatch: VIZ.person[1] },
       st ? `🔥 ${st}` : "—"];
   }));
   Charts.table(document.getElementById("choreTable"),
     [{ label: "Chore" }, { label: "Room" }, { label: "Done", align: "right" }, { label: "Scheduled", align: "right" },
-     { label: "Rate" }, { label: people[0], align: "right" }, { label: people[1], align: "right" }, { label: "Streak", align: "right" }],
+     { label: "Rate" }, { label: "Streak", align: "right" }],
     rows);
 }
 

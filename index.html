@@ -9,7 +9,7 @@
     // apply the saved theme before the page draws (light unless dark was chosen)
     if (localStorage.getItem("chores:theme") === "dark") document.documentElement.dataset.theme = "dark";
   </script>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <header class="topbar">
@@ -134,13 +134,6 @@
 
         <article class="viz-card">
           <header class="viz-head">
-            <div><h3>Who did the chores</h3><p class="viz-sub">Share of completed chores</p></div>
-          </header>
-          <div id="splitChart" class="viz-body"></div>
-        </article>
-
-        <article class="viz-card">
-          <header class="viz-head">
             <div><h3>📌 Others</h3><p class="viz-sub">All to-dos right now · not part of the completion rate</p></div>
           </header>
           <div id="othersChart" class="viz-body"></div>
@@ -159,14 +152,6 @@
             <button class="viz-toggle" data-target="roomChart">Table</button>
           </header>
           <div id="roomChart" class="viz-body"></div>
-        </article>
-
-        <article class="viz-card span-2">
-          <header class="viz-head">
-            <div><h3>Chores completed per person</h3><p id="peopleSub" class="viz-sub"></p></div>
-            <button class="viz-toggle" data-target="peopleChart">Table</button>
-          </header>
-          <div id="peopleChart" class="viz-body"></div>
         </article>
 
         <article class="viz-card span-full">
@@ -240,9 +225,9 @@
     <button data-view="chores"><span>⚙️</span>Chores</button>
   </nav>
 
-  <script src="charts.js?v=16"></script>
-  <script src="firebase-config.js?v=16"></script>
-  <script src="backend.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="charts.js?v=17"></script>
+  <script src="firebase-config.js?v=17"></script>
+  <script src="backend.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
